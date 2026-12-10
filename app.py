@@ -9,6 +9,7 @@ import numpy as np
 import pandas as pd
 import streamlit as st
 
+from datetime import datetime
 from sentence_transformers import SentenceTransformer
 from sklearn.metrics.pairwise import cosine_similarity
 from scipy.sparse import hstack, csr_matrix
@@ -297,41 +298,59 @@ hr {
     .receipt { padding: 18px; }
 }
 
+/* ==========================================
+   LIGHT BARISTA REVIEW - FORCE CREAM COLOURS
+   ========================================== */
+
 [data-testid="stAlert"],
+[data-testid="stAlert"] > div,
+[data-testid="stAlert"] > div > div,
+[data-testid="stAlertContentSuccess"],
+[data-testid="stAlertContentError"],
+[data-testid="stAlertContentWarning"],
+[data-testid="stAlertContentInfo"],
 .stAlert,
 div[role="alert"],
 [data-baseweb="notification"],
 [data-testid="stNotification"] {
-    background: #FFF8E9 !important;
-    background-color: #FFF8E9 !important;
-    color: #342B25 !important;
-    border: 1px solid #D8C7AE !important;
+    background: #FFFDF7 !important;
+    background-color: #FFFDF7 !important;
+    color: #493629 !important;
+    border: 1px solid #D9C9B7 !important;
     border-radius: 12px !important;
     box-shadow: none !important;
 }
 
 [data-testid="stAlert"] *,
+[data-testid="stAlertContentSuccess"] *,
+[data-testid="stAlertContentError"] *,
+[data-testid="stAlertContentWarning"] *,
+[data-testid="stAlertContentInfo"] *,
 .stAlert *,
 div[role="alert"] *,
 [data-baseweb="notification"] *,
 [data-testid="stNotification"] * {
-    color: #342B25 !important;
+    background-color: transparent !important;
+    color: #493629 !important;
     opacity: 1 !important;
 }
 
-[data-testid="stAlert"] svg,
-.stAlert svg {
-    fill: #604936 !important;
+[data-testid="stAlert"] svg {
     color: #604936 !important;
+    fill: #604936 !important;
 }
+
+/* LIGHT CODE PANELS */
 
 [data-testid="stCode"],
 [data-testid="stCode"] pre,
 [data-testid="stCode"] code {
-    background: #FFFDF7 !important;
-    color: #342B25 !important;
+    background: #F5F0E7 !important;
+    color: #493629 !important;
     border-radius: 10px !important;
 }
+
+/* INPUTS */
 
 .stTextArea textarea,
 .stTextInput input {
@@ -364,10 +383,18 @@ div[data-baseweb="select"] * {
     color: #604832 !important;
 }
 
+/* LIGHT EXPANDERS */
+
 div[data-testid="stExpander"] {
     background-color: #FFFDF7 !important;
     border: 1px solid #D9C5AF !important;
     border-radius: 12px !important;
+}
+
+div[data-testid="stExpander"] details,
+div[data-testid="stExpander"] summary {
+    background-color: #FFFDF7 !important;
+    color: #493629 !important;
 }
 
 [data-testid="stMarkdownContainer"] p,
@@ -400,6 +427,78 @@ def render_cafe_html(markup):
 def load_learning_data():
     with open(MODULES_PATH, "rb") as file:
         return pickle.load(file)
+
+
+# ==========================================
+# 💾 SAVE EVERY STUDENT ACTIVITY
+# ==========================================
+
+def save_progress_activity(activity_record):
+
+    try:
+        # Read the latest file directly so existing records
+        # are preserved even if the dashboard cache is old.
+        with open(MODULES_PATH, "rb") as file:
+            learning_data = pickle.load(file)
+
+        if not isinstance(learning_data, dict):
+            raise ValueError(
+                "The saved learning data is not in the expected format."
+            )
+
+        progress = learning_data.get("student_progress")
+
+        if progress is None:
+            progress = pd.DataFrame()
+
+        elif not isinstance(progress, pd.DataFrame):
+            progress = pd.DataFrame(progress)
+
+        # Keep every existing column and add new activity columns.
+        new_columns = list(dict.fromkeys(
+            list(progress.columns) + list(activity_record.keys())
+        ))
+
+        progress = progress.reindex(columns=new_columns)
+
+        new_row = pd.DataFrame(
+            [activity_record],
+            columns=new_columns
+        )
+
+        progress = pd.concat(
+            [progress, new_row],
+            ignore_index=True
+        )
+
+        learning_data["student_progress"] = progress
+
+        # Write to a temporary file first.
+        # The original file is replaced only after saving succeeds.
+        temp_path = MODULES_PATH + ".tmp"
+
+        with open(temp_path, "wb") as file:
+            pickle.dump(
+                learning_data,
+                file,
+                protocol=pickle.HIGHEST_PROTOCOL
+            )
+
+        os.replace(temp_path, MODULES_PATH)
+
+        # Refresh the cached dashboard data.
+        load_learning_data.clear()
+
+        return True
+
+    except Exception as error:
+
+        st.error(
+            "Unable to save this activity to your progress report."
+        )
+        st.caption(str(error))
+
+        return False
 
 
 # ==========================================
@@ -1056,6 +1155,25 @@ elif page == "Coding Table":
                 "checks": checks
             }
 
+            # SAVE CODING TABLE ACTIVITY
+            save_progress_activity({
+                "activity": "Coding Table",
+                "topic": challenge["topic"],
+                "question_id": selected_challenge,
+                "question": challenge["task"],
+                "student_answer": coding_code,
+                "result": (
+                    "Completed"
+                    if passed == total
+                    else "Needs Practice"
+                ),
+                "checks_passed": passed,
+                "total_checks": total,
+                "timestamp": datetime.now().strftime(
+                    "%Y-%m-%d %H:%M:%S"
+                )
+            })
+
     if st.session_state.coding_result is not None:
 
         result = st.session_state.coding_result
@@ -1223,6 +1341,21 @@ elif page == "AI Barista":
                         "prediction": result["prediction"]
                     })
 
+                    # SAVE AI BARISTA ACTIVITY
+                    save_progress_activity({
+                        "activity": "AI Barista",
+                        "topic": selected_topic,
+                        "question_id": selected_question,
+                        "question": result["question"],
+                        "student_answer": student_answer,
+                        "result": result["prediction"],
+                        "concept_coverage": result["coverage"],
+                        "semantic_similarity": result["similarity"],
+                        "timestamp": datetime.now().strftime(
+                            "%Y-%m-%d %H:%M:%S"
+                        )
+                    })
+
                     if result["prediction"] == "Correct":
                         st.session_state.beans += 5
                     elif result["prediction"] == "Partial":
@@ -1264,6 +1397,7 @@ elif page == "Progress Dashboard":
 
     try:
 
+        # Load the latest saved file, not an old cached copy.
         learning_data = load_learning_data()
         progress = learning_data.get("student_progress")
 
@@ -1276,6 +1410,31 @@ elif page == "Progress Dashboard":
                 use_container_width=True,
                 hide_index=True
             )
+
+            # Show activity counts when the activity column exists.
+            if "activity" in progress.columns:
+
+                st.markdown("### ☕ Activity summary")
+
+                activity_counts = (
+                    progress["activity"]
+                    .fillna("Other")
+                    .value_counts()
+                )
+
+                col1, col2 = st.columns(2)
+
+                with col1:
+                    st.metric(
+                        "AI Barista activities",
+                        int(activity_counts.get("AI Barista", 0))
+                    )
+
+                with col2:
+                    st.metric(
+                        "Coding Table activities",
+                        int(activity_counts.get("Coding Table", 0))
+                    )
 
         else:
             st.info(
