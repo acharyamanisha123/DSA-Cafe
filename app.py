@@ -1108,97 +1108,224 @@ elif page == "Coding Table":
     </div>
     """)
 
+
     challenges = {
         "C01 · Array Sum": {
             "topic": "Arrays",
             "task": "Store five integers in an array and calculate their sum using a loop.",
             "example": "Array: 4, 7, 2, 9, 3 | Expected sum: 25",
-            "hint": "Initialize sum to zero, then add each array element.",
-            "patterns": [
-                r"\bint\s+\w+\s*\[",
-                r"\bfor\s*\(",
-                r"\bsum\b",
-                r"\bprintf\s*\(",
-                r"\+=|sum\s*=\s*sum\s*\+"
-            ]
+            "hint": "Initialize sum to zero, then add arr[i] on every loop iteration.",
+            "checks": [
+                ("Declares an integer array", r"\bint\s+\w+\s*\[", "Store the five values in an integer array.", "Example: int arr[5] = {4, 7, 2, 9, 3};"),
+                ("Uses a loop", r"\b(for|while)\s*\(", "A loop should visit each array element.", "Use for (int i = 0; i < 5; i++)."),
+                ("Adds an array element", r"(sum\s*=\s*sum\s*\+\s*\w+\s*\[\s*\w+\s*\]|sum\s*\+=\s*\w+\s*\[\s*\w+\s*\])", "The running total must add arr[i], not the index i.", "Use sum += arr[i]; inside the loop."),
+                ("Initializes the total", r"\b(sum|total)\s*=\s*0\b", "Start the running total at zero.", "Write int sum = 0; before the loop."),
+                ("Prints the result", r"\bprintf\s*\(", "Display the calculated sum.", 'Use printf("Sum = %d", sum);')
+            ],
+            "solution": '''#include <stdio.h>
+int main(void) {
+    int arr[5] = {4, 7, 2, 9, 3};
+    int sum = 0;
+    for (int i = 0; i < 5; i++) {
+        sum += arr[i];
+    }
+    printf("Sum = %d\\n", sum);
+    return 0;
+}''',
+            "explanation": "The loop visits indexes 0 to 4 and adds each arr[i] to sum. The final total is 25."
         },
         "C02 · Find Largest Element": {
             "topic": "Arrays",
             "task": "Find the largest value in an integer array using a loop.",
             "example": "Array: 12, 5, 28, 9, 17 | Expected largest: 28",
-            "hint": "Start with the first element as the current largest and compare each value.",
-            "patterns": [
-                r"\bint\s+\w+\s*\[",
-                r"\bfor\s*\(",
-                r"\bif\s*\(",
-                r"largest|max",
-                r"\bprintf\s*\("
-            ]
+            "hint": "Start with the first element as largest and compare each remaining value.",
+            "checks": [
+                ("Declares an integer array", r"\bint\s+\w+\s*\[", "Store the values in an integer array.", "Declare int arr[5] = {12, 5, 28, 9, 17};"),
+                ("Initializes largest from the first element", r"(largest|max)\s*=\s*\w+\s*\[\s*0\s*\]", "Use the first array value as the starting largest value.", "Write int largest = arr[0];"),
+                ("Loops through the remaining values", r"\b(for|while)\s*\(", "Compare the values using a loop.", "Start from index 1 and continue while i < 5."),
+                ("Compares each value", r"\bif\s*\([^)]*>", "Use a condition to detect a larger value.", "Use if (arr[i] > largest)."),
+                ("Updates largest", r"(largest|max)\s*=\s*\w+\s*\[\s*\w+\s*\]", "Store the new value when it is larger.", "Inside the if block, write largest = arr[i];"),
+                ("Prints the largest value", r"\bprintf\s*\(", "Display the final largest value.", 'Use printf("Largest = %d", largest);')
+            ],
+            "solution": '''#include <stdio.h>
+int main(void) {
+    int arr[5] = {12, 5, 28, 9, 17};
+    int largest = arr[0];
+    for (int i = 1; i < 5; i++) {
+        if (arr[i] > largest) {
+            largest = arr[i];
+        }
+    }
+    printf("Largest = %d\\n", largest);
+    return 0;
+}''',
+            "explanation": "Assume the first element is largest. Compare each remaining element and update largest whenever a bigger value is found."
         },
         "C03 · Create a Linked List": {
             "topic": "Linked Lists",
             "task": "Define a node structure and connect nodes using next pointers.",
             "example": "Create a list containing 10 -> 20 -> 30.",
-            "hint": "A node stores data and a pointer to the next node.",
-            "patterns": [
-                r"\bstruct\b",
-                r"\bdata\b",
-                r"\bnext\b",
-                r"\bmalloc\b|&",
-                r"\bprintf\s*\("
-            ]
+            "hint": "Each node stores data and a next pointer. The final node points to NULL.",
+            "checks": [
+                ("Defines a node structure", r"\bstruct\s+\w+", "A linked-list node needs a structure.", "Define struct Node { int data; struct Node *next; };"),
+                ("Stores node data", r"\bdata\b", "Each node must store its value.", "Add an int data; field."),
+                ("Declares a next pointer", r"\bnext\s*;", "Each node needs a pointer to the next node.", "Add struct Node *next; inside the structure."),
+                ("Creates node storage", r"\bmalloc\s*\(|\bcalloc\s*\(|\bstruct\s+\w+\s+\w+\s*;", "Create storage for nodes before connecting them.", "Use malloc(sizeof(struct Node)) and check for NULL."),
+                ("Connects nodes and ends with NULL", r"(->\s*next\s*=|\.next\s*=)", "Link nodes and set the final node's next pointer to NULL.", "Use first->next = second; and last->next = NULL.")
+            ],
+            "solution": '''#include <stdio.h>
+#include <stdlib.h>
+struct Node {
+    int data;
+    struct Node *next;
+};
+int main(void) {
+    struct Node *first = malloc(sizeof(struct Node));
+    struct Node *second = malloc(sizeof(struct Node));
+    struct Node *third = malloc(sizeof(struct Node));
+    if (first == NULL || second == NULL || third == NULL) {
+        printf("Allocation failed\\n");
+        free(first); free(second); free(third);
+        return 1;
+    }
+    first->data = 10; first->next = second;
+    second->data = 20; second->next = third;
+    third->data = 30; third->next = NULL;
+    struct Node *current = first;
+    while (current != NULL) {
+        printf("%d ", current->data);
+        current = current->next;
+    }
+    free(first); free(second); free(third);
+    return 0;
+}''',
+            "explanation": "Each node contains data and a next pointer. The pointers connect the nodes in order, and NULL marks the end."
         },
         "C04 · Stack Operations": {
             "topic": "Stacks",
             "task": "Implement push and pop operations using an array-based stack.",
             "example": "Push 10, 20, 30; then pop once. The removed value is 30.",
-            "hint": "Use top to track the last inserted element. Check overflow and underflow.",
-            "patterns": [
-                r"\bstack\b|\btop\b",
-                r"\bpush\b",
-                r"\bpop\b",
-                r"\bif\s*\(",
-                r"\bprintf\s*\("
-            ]
+            "hint": "A stack follows LIFO. Increment top on push and decrement it on pop.",
+            "checks": [
+                ("Tracks the top index", r"\btop\b", "Track the most recently inserted stack position.", "Declare int top = -1; for an empty stack."),
+                ("Implements push", r"\bpush\b|top\s*\+\+|\+\+\s*top", "Push should advance top and store a value.", "After checking overflow, use stack[++top] = value;"),
+                ("Implements pop", r"\bpop\b|top\s*--|--\s*top", "Pop should read and remove the current top item.", "After checking underflow, read stack[top--]."),
+                ("Checks stack boundaries", r"\bif\s*\(", "Prevent overflow when full and underflow when empty.", "Check top == SIZE - 1 before push and top == -1 before pop."),
+                ("Displays an operation result", r"\bprintf\s*\(", "Show the popped value or stack status.", "Print the removed value using printf.")
+            ],
+            "solution": '''#include <stdio.h>
+#define SIZE 5
+int main(void) {
+    int stack[SIZE];
+    int top = -1;
+    if (top == SIZE - 1) {
+        printf("Stack overflow\\n");
+    } else {
+        stack[++top] = 10;
+        stack[++top] = 20;
+        stack[++top] = 30;
+    }
+    if (top == -1) {
+        printf("Stack underflow\\n");
+    } else {
+        printf("Popped: %d\\n", stack[top--]);
+    }
+    return 0;
+}''',
+            "explanation": "A stack follows Last In, First Out. The last pushed item is the first one popped."
         },
         "C05 · Queue Operations": {
             "topic": "Queues",
             "task": "Implement insertion and deletion using an array-based queue.",
             "example": "Enqueue 10, 20, 30; dequeue once. The removed value is 10.",
-            "hint": "Maintain front and rear. A queue follows FIFO order.",
-            "patterns": [
-                r"\bqueue\b",
-                r"\bfront\b",
-                r"\brear\b",
-                r"enqueue|insert",
-                r"dequeue|delete"
-            ]
+            "hint": "A queue follows FIFO. Insert at rear and remove from front.",
+            "checks": [
+                ("Declares queue storage", r"\bint\s+\w+\s*\[", "Use an array to store queue elements.", "Declare int queue[SIZE];"),
+                ("Tracks the front position", r"\bfront\b", "Track the next element to be removed.", "Initialize front, for example front = 0."),
+                ("Tracks and advances rear", r"\brear\b", "Track the last inserted position.", "On enqueue, advance rear before storing the new value."),
+                ("Removes from front", r"\bfront\s*(\+\+|\+=\s*1)|\+\+\s*front", "Dequeue should advance front after reading the item.", "Read queue[front], then increment front."),
+                ("Displays operation results", r"\bprintf\s*\(", "Display the removed item or queue status.", "Print the dequeued value.")
+            ],
+            "solution": '''#include <stdio.h>
+#define SIZE 5
+int main(void) {
+    int queue[SIZE];
+    int front = 0, rear = -1;
+    if (rear < SIZE - 1) queue[++rear] = 10;
+    if (rear < SIZE - 1) queue[++rear] = 20;
+    if (front > rear) {
+        printf("Queue is empty\\n");
+    } else {
+        printf("Removed: %d\\n", queue[front]);
+        front++;
+    }
+    return 0;
+}''',
+            "explanation": "A queue follows First In, First Out. New values enter at rear and the oldest value leaves from front."
         },
         "C06 · Binary Tree Traversal": {
             "topic": "Trees",
             "task": "Create a binary tree and display its preorder traversal.",
             "example": "For root 1, left child 2, right child 3: preorder is 1 2 3.",
             "hint": "Preorder visits root, then left subtree, then right subtree.",
-            "patterns": [
-                r"\bstruct\b",
-                r"\bleft\b",
-                r"\bright\b",
-                r"preorder|traversal",
-                r"\bprintf\s*\("
-            ]
+            "checks": [
+                ("Defines a tree node", r"\bstruct\s+\w+", "Represent each tree node using a structure.", "Define a structure with data, left and right pointers."),
+                ("Declares child pointers", r"\bleft\b", "A binary tree node needs a left child pointer.", "Add struct Node *left; and struct Node *right;."),
+                ("Defines a preorder function", r"\bpreorder\s*\(", "Create a function dedicated to preorder traversal.", "Define void preorder(struct Node *root)."),
+                ("Prints the root before recursion", r"printf\s*\([^;]*(data|->)", "Preorder must process the root first.", "Print root->data before recursive calls."),
+                ("Visits left and right subtrees", r"preorder\s*\([^)]*left|preorder\s*\([^)]*right", "Recursively visit both child subtrees.", "Call preorder(root->left) and preorder(root->right).")
+            ],
+            "solution": '''#include <stdio.h>
+struct Node {
+    int data;
+    struct Node *left;
+    struct Node *right;
+};
+void preorder(struct Node *root) {
+    if (root == NULL) return;
+    printf("%d ", root->data);
+    preorder(root->left);
+    preorder(root->right);
+}
+int main(void) {
+    struct Node right = {3, NULL, NULL};
+    struct Node left = {2, NULL, NULL};
+    struct Node root = {1, &left, &right};
+    preorder(&root);
+    printf("\\n");
+    return 0;
+}''',
+            "explanation": "Preorder follows Root → Left → Right. The NULL check is the base case that stops recursion."
         },
         "C07 · Graph Representation": {
             "topic": "Graphs",
             "task": "Represent a graph using an adjacency matrix and display its connections.",
             "example": "For an undirected edge between 0 and 1, matrix[0][1] and matrix[1][0] are 1.",
-            "hint": "An adjacency matrix uses rows and columns to represent vertices.",
-            "patterns": [
-                r"graph|adjacency",
-                r"\[\s*\w+\s*\]\s*\[\s*\w+\s*\]",
-                r"\bfor\s*\(",
-                r"\bint\b",
-                r"\bprintf\s*\("
-            ]
+            "hint": "For an undirected edge (u, v), set graph[u][v] = 1 and graph[v][u] = 1.",
+            "checks": [
+                ("Declares a 2D adjacency matrix", r"\w+\s*\[\s*\w+\s*\]\s*\[\s*\w+\s*\]", "An adjacency matrix needs rows and columns.", "Declare int graph[V][V] = {0};"),
+                ("Uses loops to process the matrix", r"\b(for|while)\s*\(", "Use loops to visit matrix cells.", "Use nested loops to display each row and column."),
+                ("Stores an edge in the matrix", r"\[\s*\w+\s*\]\s*\[\s*\w+\s*\]\s*=\s*1", "Set the matrix cell for an edge to 1.", "For edge u-v, assign graph[u][v] = 1."),
+                ("Stores the reverse undirected edge", r"\]\s*=\s*1\s*;[\s\S]{0,120}\[\s*\w+\s*\]\s*\[\s*\w+\s*\]\s*=\s*1", "An undirected edge must be represented in both directions.", "Also assign graph[v][u] = 1."),
+                ("Prints the matrix", r"\bprintf\s*\(", "Display the adjacency matrix.", "Print each graph[i][j] inside nested loops.")
+            ],
+            "solution": '''#include <stdio.h>
+#define V 3
+int main(void) {
+    int graph[V][V] = {0};
+    graph[0][1] = 1;
+    graph[1][0] = 1;
+    graph[1][2] = 1;
+    graph[2][1] = 1;
+    for (int i = 0; i < V; i++) {
+        for (int j = 0; j < V; j++) {
+            printf("%d ", graph[i][j]);
+        }
+        printf("\\n");
+    }
+    return 0;
+}''',
+            "explanation": "The cell graph[u][v] represents an edge from u to v. For an undirected graph, store each edge in both directions."
         }
     }
 
@@ -1247,89 +1374,71 @@ elif page == "Coding Table":
 
             st.session_state.coding_attempts += 1
 
-            checks = {
-                f"Required concept {i+1}": bool(
-                    re.search(pattern, coding_code, re.IGNORECASE)
-                )
-                for i, pattern in enumerate(challenge["patterns"])
-            }
 
-            passed = sum(checks.values())
-            total = len(checks)
+            check_results = []
+            for label, pattern, why, fix in challenge["checks"]:
+                found = bool(re.search(pattern, coding_code, re.IGNORECASE | re.DOTALL))
+                check_results.append({"label": label, "passed": found, "why": why, "fix": fix})
 
+            passed = sum(item["passed"] for item in check_results)
+            total = len(check_results)
             if passed == total:
                 st.session_state.coding_passes += 1
 
             st.session_state.coding_result = {
                 "challenge": selected_challenge,
+                "topic": challenge["topic"],
                 "passed": passed,
                 "total": total,
-                "checks": checks
+                "checks": check_results,
+                "solution": challenge["solution"],
+                "explanation": challenge["explanation"]
             }
 
-            # SAVE EVERY CODING TABLE ATTEMPT
             saved = save_progress_activity({
                 "activity": "Coding Table",
                 "topic": challenge["topic"],
                 "question_id": selected_challenge,
                 "question": challenge["task"],
                 "student_answer": coding_code,
-                "result": (
-                    "Completed"
-                    if passed == total
-                    else "Needs Practice"
-                ),
+                "result": "Completed" if passed == total else "Needs Practice",
                 "checks_passed": passed,
                 "total_checks": total,
-                "timestamp": datetime.now().strftime(
-                    "%Y-%m-%d %H:%M:%S"
-                )
+                "timestamp": datetime.now().strftime("%Y-%m-%d %H:%M:%S")
             })
-
             if saved:
                 st.success("Your coding attempt has been saved!")
 
     if st.session_state.coding_result is not None:
-
         result = st.session_state.coding_result
+        st.markdown("### Code review report")
+        st.markdown(f"**{html.escape(result['challenge'])}** · {html.escape(result['topic'])}")
+        score_pct = round(result["passed"] / result["total"] * 100) if result["total"] else 0
+        c1, c2, c3 = st.columns(3)
+        c1.metric("Review checks", f"{result['passed']}/{result['total']}")
+        c2.metric("Checklist coverage", f"{score_pct}%")
+        c3.metric("Review outcome", "All checks found" if score_pct == 100 else "Needs revision")
+        st.progress(score_pct / 100)
 
-        st.markdown("### 🧾 Your coding receipt")
-
-        st.markdown(
-            f"""
-            <div class="receipt">
-                <div class="receipt-title">THE CODING TABLE</div>
-                <div class="receipt-small">DSA CAFÉ · CODE REVIEW</div>
-                <div class="receipt-line"></div>
-                <div class="receipt-row">
-                    <b>Challenge</b>
-                    <span>{html.escape(result["challenge"])}</span>
-                </div>
-                <div class="receipt-row">
-                    <b>Concept checks</b>
-                    <b>{result["passed"]}/{result["total"]}</b>
-                </div>
-                <div class="receipt-status">
-                    {"☕ All listed concepts found!" if result["passed"] == result["total"] else "☕ Keep improving your solution!"}
-                </div>
-            </div>
-            """,
-            unsafe_allow_html=True
-        )
-
-        st.markdown("### 🔍 Barista's code review")
-
-        for label, passed_check in result["checks"].items():
-            if passed_check:
-                st.success("✓ " + label)
+        st.markdown("#### What your code demonstrates")
+        for item in result["checks"]:
+            if item["passed"]:
+                st.success(f"**{item['label']}** — {item['why']}")
             else:
-                st.error("✗ " + label)
+                st.error(f"**{item['label']} not identified**")
+                st.write(f"**Why it matters:** {item['why']}")
+                st.write(f"**How to improve:** {item['fix']}")
 
-        st.info(
-            "This is a concept-based static review. "
-            "It does not compile or execute your C program, "
-            "so passing these checks does not guarantee correctness."
+        st.warning(
+            "This is a static pattern-based review, not a C compiler. "
+            "It checks common code structures but cannot prove that your program compiles "
+            "or produces the correct output. Run it in a C compiler too."
         )
+
+        with st.expander("View complete reference C solution", expanded=True):
+            st.markdown(f"**Approach:** {result['explanation']}")
+            st.code(result["solution"], language="c")
+            st.caption("Study the approach, then try solving it again without looking.")
 
     st.markdown("---")
     st.caption(
@@ -1514,91 +1623,123 @@ elif page == "AI Barista":
 
 elif page == "Progress Dashboard":
 
-    st.title("☕ Your Learning Progress")
-    st.write("Your saved learning activity report.")
+    render_cafe_html("""
+    <div class="cafe-hero">
+        <div style="font-size:14px;letter-spacing:2px;color:#89684D;font-weight:700;">
+            YOUR LEARNING ANALYTICS
+        </div>
+        <h1>Your Progress Dashboard</h1>
+        <p>A clear record of what you practised, what went well, and what to revisit.</p>
+        <div class="cup">📊</div>
+    </div>
+    """)
 
     try:
-
-        # Always refresh from the latest saved file.
         load_learning_data.clear()
         learning_data = load_learning_data()
-
         progress = learning_data.get("student_progress")
 
         if progress is None:
             progress = pd.DataFrame()
-
         elif not isinstance(progress, pd.DataFrame):
             progress = pd.DataFrame(progress)
 
+        # Support both the older title-case columns and the current lowercase schema.
+        column_aliases = {
+            "activity": ["activity", "Activity"],
+            "topic": ["topic", "Topic"],
+            "result": ["result", "Result", "Outcome"],
+            "question_id": ["question_id", "Question ID", "Question"],
+            "question": ["question", "Question text"],
+            "timestamp": ["timestamp", "Timestamp", "Date"],
+            "checks_passed": ["checks_passed", "Score"],
+            "total_checks": ["total_checks", "Total"],
+            "concept_coverage": ["concept_coverage", "Accuracy"],
+            "semantic_similarity": ["semantic_similarity"]
+        }
+
+        normalized = pd.DataFrame(index=progress.index)
+        for target, candidates in column_aliases.items():
+            available = [col for col in candidates if col in progress.columns]
+            if available:
+                values = progress[available[0]].copy()
+                for other in available[1:]:
+                    values = values.where(values.notna(), progress[other])
+                normalized[target] = values
+            else:
+                normalized[target] = np.nan
+
+        # Drop rows that contain no actual activity data (e.g. legacy blank summary rows).
         if not progress.empty:
+            has_activity = normalized["activity"].notna() | normalized["question_id"].notna()
+            normalized = normalized.loc[has_activity].copy()
 
-            st.metric("Saved activities", len(progress))
-
-            st.dataframe(
-                progress,
-                use_container_width=True,
-                hide_index=True
-            )
-
-            if "activity" in progress.columns:
-
-                st.markdown("### ☕ Activity summary")
-
-                activity_counts = (
-                    progress["activity"]
-                    .fillna("Other")
-                    .value_counts()
-                )
-
-                col1, col2 = st.columns(2)
-
-                with col1:
-                    st.metric(
-                        "AI Barista activities",
-                        int(activity_counts.get("AI Barista", 0))
-                    )
-
-                with col2:
-                    st.metric(
-                        "Coding Table activities",
-                        int(activity_counts.get("Coding Table", 0))
-                    )
-
-            if "result" in progress.columns:
-
-                st.markdown("### 🌱 Learning outcomes")
-
-                outcome_counts = (
-                    progress["result"]
-                    .fillna("Other")
-                    .value_counts()
-                )
-
-                st.bar_chart(outcome_counts)
-
-        else:
+        if normalized.empty:
             st.info(
-                "Your progress report is fresh and ready! "
-                "Complete an AI Barista or Coding Table activity "
-                "to see your first saved record."
+                "No saved practice yet. Complete an AI Barista explanation or a Coding Table challenge "
+                "and your activity will appear here."
             )
+        else:
+            normalized["activity"] = normalized["activity"].fillna("Other")
+            normalized["topic"] = normalized["topic"].fillna("Unspecified")
+            normalized["result"] = normalized["result"].fillna("Recorded")
+            total_activities = len(normalized)
+            coding = normalized[normalized["activity"].str.contains("Coding Table", case=False, na=False)]
+            barista = normalized[normalized["activity"].str.contains("AI Barista", case=False, na=False)]
+            coding_done = int((coding["result"].str.lower() == "completed").sum())
+            barista_correct = int((barista["result"].str.lower() == "correct").sum())
+            barista_accuracy = (barista_correct / len(barista) * 100) if len(barista) else 0
+            coding_rate = (coding_done / len(coding) * 100) if len(coding) else 0
+
+            st.markdown("### Your learning at a glance")
+            m1, m2, m3, m4 = st.columns(4)
+            m1.metric("Total practice activities", total_activities)
+            m2.metric("AI Barista attempts", len(barista))
+            m3.metric("Coding Table attempts", len(coding))
+            m4.metric("Coding challenges completed", f"{coding_done}/{len(coding)}")
+
+            st.markdown("### Performance by learning area")
+            a, b = st.columns(2)
+            with a:
+                st.markdown("**AI Barista**")
+                st.metric("Correct explanations", f"{barista_correct}/{len(barista)}")
+                st.progress(barista_accuracy / 100)
+                st.caption(f"Correct-answer rate: {barista_accuracy:.1f}%")
+            with b:
+                st.markdown("**Coding Table**")
+                st.metric("Challenges marked completed", f"{coding_done}/{len(coding)}")
+                st.progress(coding_rate / 100)
+                st.caption("Completion means all static review checks were found; it is not compiler verification.")
+
+            st.markdown("### Topic-wise practice")
+            topic_summary = (
+                normalized.groupby("topic", dropna=False)
+                .agg(Activities=("topic", "size"))
+                .sort_values("Activities", ascending=False)
+            )
+            st.dataframe(topic_summary, use_container_width=True)
+
+            st.markdown("### Recent practice history")
+            display = normalized.copy()
+            display["Activity"] = display["activity"]
+            display["Topic"] = display["topic"]
+            display["Question"] = display["question_id"].fillna(display["question"])
+            display["Outcome"] = display["result"]
+            display["Date"] = display["timestamp"]
+            recent_columns = ["Date", "Activity", "Topic", "Question", "Outcome"]
+            display = display.sort_values("Date", ascending=False, na_position="last")
+            st.dataframe(display[recent_columns].head(20), use_container_width=True, hide_index=True)
+
+            with st.expander("View detailed saved practice records"):
+                st.dataframe(progress, use_container_width=True, hide_index=True)
 
     except Exception as error:
         st.error("Unable to load the saved progress report.")
         st.caption(str(error))
 
-    st.markdown("---")
-
-    col1, col2, col3 = st.columns(3)
-
-    col1.metric("AI Barista attempts this session", attempts)
-    col2.metric("Correct explanations this session", correct_count)
-    col3.metric("Session accuracy", f"{accuracy:.1f}%")
-
     st.caption(
-        "Saved activity results are stored separately from temporary "
-        "session statistics. Coding reviews are concept-based static checks."
+        "Your saved history remains available across refreshes. Starting a fresh café session "
+        "resets temporary session counters, not these saved records."
     )
 
 
