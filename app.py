@@ -30,6 +30,9 @@ SAVE_PATH = os.path.dirname(os.path.abspath(__file__))
 MODEL_PATH = os.path.join(SAVE_PATH, "clean_notebook_artifacts")
 MODULES_PATH = os.path.join(MODEL_PATH, "streamlit_learning_modules.pkl")
 
+# This marker ensures old progress is cleared only ONCE.
+PROGRESS_RESET_KEY = "_dsa_cafe_old_progress_cleared_v1"
+
 
 # ==========================================
 # 🎨 COZY CAFE DESIGN
@@ -298,9 +301,7 @@ hr {
     .receipt { padding: 18px; }
 }
 
-/* ==========================================
-   LIGHT BARISTA REVIEW - FORCE CREAM COLOURS
-   ========================================== */
+/* LIGHT BARISTA REVIEW */
 
 [data-testid="stAlert"],
 [data-testid="stAlert"] > div,
@@ -401,6 +402,21 @@ div[data-testid="stExpander"] summary {
 [data-testid="stMarkdownContainer"] li {
     color: #342B25 !important;
 }
+
+/* COMPLETE SOLUTION CARD */
+
+.solution-card {
+    background: #FFFDF7;
+    color: #493629;
+    border: 1px solid #D9C9B7;
+    border-radius: 14px;
+    padding: 22px;
+    line-height: 1.8;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    box-shadow: 0 4px 14px #342B2508;
+}
+
 </style>
 """
 
@@ -420,6 +436,75 @@ def render_cafe_html(markup):
 
 
 # ==========================================
+# 💾 SAFE FILE WRITING
+# ==========================================
+
+def write_learning_data(learning_data):
+    """Safely replace the learning file after a successful write."""
+
+    temp_path = MODULES_PATH + ".tmp"
+
+    with open(temp_path, "wb") as file:
+        pickle.dump(
+            learning_data,
+            file,
+            protocol=pickle.HIGHEST_PROTOCOL
+        )
+
+    os.replace(temp_path, MODULES_PATH)
+
+
+# ==========================================
+# 🧹 ONE-TIME OLD PROGRESS RESET
+# ==========================================
+
+def clear_old_progress_once():
+
+    try:
+        with open(MODULES_PATH, "rb") as file:
+            learning_data = pickle.load(file)
+
+        if not isinstance(learning_data, dict):
+            raise ValueError(
+                "The saved learning file is not in the expected dictionary format."
+            )
+
+        # If the reset marker exists, do not clear anything again.
+        if learning_data.get(PROGRESS_RESET_KEY, False):
+            return
+
+        old_progress = learning_data.get("student_progress")
+
+        # Preserve the existing columns but remove all old rows.
+        if isinstance(old_progress, pd.DataFrame):
+            learning_data["student_progress"] = old_progress.iloc[0:0].copy()
+
+        elif isinstance(old_progress, list):
+            learning_data["student_progress"] = []
+
+        elif old_progress is None:
+            learning_data["student_progress"] = pd.DataFrame()
+
+        else:
+            converted = pd.DataFrame(old_progress)
+            learning_data["student_progress"] = converted.iloc[0:0].copy()
+
+        # Save the marker so future app restarts never erase new progress.
+        learning_data[PROGRESS_RESET_KEY] = True
+
+        write_learning_data(learning_data)
+
+    except Exception as error:
+        st.error("Unable to initialize the progress report.")
+        st.caption(str(error))
+        st.stop()
+
+
+# Clear the old records once, before the app starts saving new attempts.
+clear_old_progress_once()
+
+
+# ==========================================
 # 📦 SHARED DATA LOADER
 # ==========================================
 
@@ -436,8 +521,7 @@ def load_learning_data():
 def save_progress_activity(activity_record):
 
     try:
-        # Read the latest file directly so existing records
-        # are preserved even if the dashboard cache is old.
+        # Always read the latest file to avoid overwriting recent activity.
         with open(MODULES_PATH, "rb") as file:
             learning_data = pickle.load(file)
 
@@ -454,7 +538,7 @@ def save_progress_activity(activity_record):
         elif not isinstance(progress, pd.DataFrame):
             progress = pd.DataFrame(progress)
 
-        # Keep every existing column and add new activity columns.
+        # Preserve existing columns and add any new columns.
         new_columns = list(dict.fromkeys(
             list(progress.columns) + list(activity_record.keys())
         ))
@@ -473,20 +557,9 @@ def save_progress_activity(activity_record):
 
         learning_data["student_progress"] = progress
 
-        # Write to a temporary file first.
-        # The original file is replaced only after saving succeeds.
-        temp_path = MODULES_PATH + ".tmp"
+        write_learning_data(learning_data)
 
-        with open(temp_path, "wb") as file:
-            pickle.dump(
-                learning_data,
-                file,
-                protocol=pickle.HIGHEST_PROTOCOL
-            )
-
-        os.replace(temp_path, MODULES_PATH)
-
-        # Refresh the cached dashboard data.
+        # Refresh dashboard data after saving.
         load_learning_data.clear()
 
         return True
@@ -801,7 +874,7 @@ def show_receipt(result):
       <div>{missing_html}</div>
       <div class="receipt-line"></div>
       <div class="receipt-section">📖 BARISTA'S REFERENCE</div>
-      <div style="line-height:1.75;color:#604833;">
+      <div style="line-height:1.75;color:#604833;white-space:pre-wrap;">
         {safe_reference}
       </div>
       <div class="receipt-line"></div>
@@ -817,6 +890,42 @@ def show_receipt(result):
         st.html(receipt_html)
     else:
         st.markdown(receipt_html, unsafe_allow_html=True)
+
+
+# ==========================================
+# 📖 SEPARATE COMPLETE REFERENCE SOLUTION
+# ==========================================
+
+def show_complete_solution(result):
+
+    reference_solution = str(
+        result.get("reference", "")
+    ).strip()
+
+    if not reference_solution:
+        return
+
+    st.markdown("### 📖 Barista's Complete Solution")
+
+    st.markdown(
+        """
+        Review this reference answer after reading your feedback.
+        Compare its important concepts with your own explanation.
+        """
+    )
+
+    safe_solution = html.escape(reference_solution)
+
+    solution_html = f"""
+    <div class="solution-card">
+        {safe_solution}
+    </div>
+    """
+
+    if hasattr(st, "html"):
+        st.html(solution_html)
+    else:
+        st.markdown(solution_html, unsafe_allow_html=True)
 
 
 # ==========================================
@@ -881,6 +990,8 @@ with st.sidebar:
 
     if st.button("🧹 Start a fresh café session"):
 
+        # This resets only temporary session information.
+        # It does NOT delete saved progress.
         st.session_state.history = []
         st.session_state.beans = 0
         st.session_state.last_result = None
@@ -893,7 +1004,7 @@ with st.sidebar:
 
 
 # ==========================================
-# ✨ SHARED PROGRESS
+# ✨ SHARED SESSION PROGRESS
 # ==========================================
 
 history = st.session_state.history
@@ -1131,6 +1242,7 @@ elif page == "Coding Table":
             st.warning(
                 "Your coding table is waiting for your solution."
             )
+
         else:
 
             st.session_state.coding_attempts += 1
@@ -1155,8 +1267,8 @@ elif page == "Coding Table":
                 "checks": checks
             }
 
-            # SAVE CODING TABLE ACTIVITY
-            save_progress_activity({
+            # SAVE EVERY CODING TABLE ATTEMPT
+            saved = save_progress_activity({
                 "activity": "Coding Table",
                 "topic": challenge["topic"],
                 "question_id": selected_challenge,
@@ -1173,6 +1285,9 @@ elif page == "Coding Table":
                     "%Y-%m-%d %H:%M:%S"
                 )
             })
+
+            if saved:
+                st.success("Your coding attempt has been saved!")
 
     if st.session_state.coding_result is not None:
 
@@ -1320,6 +1435,7 @@ elif page == "AI Barista":
             st.warning(
                 "Your Barista needs an answer to taste first!"
             )
+
         else:
 
             with st.spinner(
@@ -1341,8 +1457,8 @@ elif page == "AI Barista":
                         "prediction": result["prediction"]
                     })
 
-                    # SAVE AI BARISTA ACTIVITY
-                    save_progress_activity({
+                    # SAVE EVERY AI BARISTA ATTEMPT
+                    saved = save_progress_activity({
                         "activity": "AI Barista",
                         "topic": selected_topic,
                         "question_id": selected_question,
@@ -1355,6 +1471,9 @@ elif page == "AI Barista":
                             "%Y-%m-%d %H:%M:%S"
                         )
                     })
+
+                    if saved:
+                        st.success("Your AI Barista attempt has been saved!")
 
                     if result["prediction"] == "Correct":
                         st.session_state.beans += 5
@@ -1375,6 +1494,9 @@ elif page == "AI Barista":
         st.markdown("## 🧾 Your freshly brewed feedback")
 
         show_receipt(st.session_state.last_result)
+
+        # SHOW COMPLETE REFERENCE SOLUTION AFTER THE RECEIPT
+        show_complete_solution(st.session_state.last_result)
 
         st.markdown(
             """
@@ -1397,11 +1519,19 @@ elif page == "Progress Dashboard":
 
     try:
 
-        # Load the latest saved file, not an old cached copy.
+        # Always refresh from the latest saved file.
+        load_learning_data.clear()
         learning_data = load_learning_data()
+
         progress = learning_data.get("student_progress")
 
-        if progress is not None and not progress.empty:
+        if progress is None:
+            progress = pd.DataFrame()
+
+        elif not isinstance(progress, pd.DataFrame):
+            progress = pd.DataFrame(progress)
+
+        if not progress.empty:
 
             st.metric("Saved activities", len(progress))
 
@@ -1411,7 +1541,6 @@ elif page == "Progress Dashboard":
                 hide_index=True
             )
 
-            # Show activity counts when the activity column exists.
             if "activity" in progress.columns:
 
                 st.markdown("### ☕ Activity summary")
@@ -1436,9 +1565,23 @@ elif page == "Progress Dashboard":
                         int(activity_counts.get("Coding Table", 0))
                     )
 
+            if "result" in progress.columns:
+
+                st.markdown("### 🌱 Learning outcomes")
+
+                outcome_counts = (
+                    progress["result"]
+                    .fillna("Other")
+                    .value_counts()
+                )
+
+                st.bar_chart(outcome_counts)
+
         else:
             st.info(
-                "No saved progress records are available yet."
+                "Your progress report is fresh and ready! "
+                "Complete an AI Barista or Coding Table activity "
+                "to see your first saved record."
             )
 
     except Exception as error:
@@ -1449,13 +1592,13 @@ elif page == "Progress Dashboard":
 
     col1, col2, col3 = st.columns(3)
 
-    col1.metric("AI Barista attempts", attempts)
-    col2.metric("Correct explanations", correct_count)
+    col1.metric("AI Barista attempts this session", attempts)
+    col2.metric("Correct explanations this session", correct_count)
     col3.metric("Session accuracy", f"{accuracy:.1f}%")
 
     st.caption(
-        "Saved activity results are shown as recorded. "
-        "Sample coding tests are not the same as student quiz accuracy."
+        "Saved activity results are stored separately from temporary "
+        "session statistics. Coding reviews are concept-based static checks."
     )
 
 
