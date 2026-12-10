@@ -1,5 +1,4 @@
 import random
-
 import os
 import pickle
 import re
@@ -28,6 +27,9 @@ st.set_page_config(
 
 SAVE_PATH = os.path.dirname(os.path.abspath(__file__))
 MODEL_PATH = os.path.join(SAVE_PATH, "clean_notebook_artifacts")
+MODULES_PATH = os.path.join(
+    MODEL_PATH, "streamlit_learning_modules.pkl"
+)
 
 
 # ==========================================
@@ -48,89 +50,257 @@ CAFE_CSS = """
     --terracotta: #B8795B;
     --line: #DDD5C9;
 }
-.stApp { background:var(--cream); color:var(--coffee); font-family:'Segoe UI',sans-serif; }
-[data-testid="stHeader"] { background:rgba(247,245,239,.92); }
-.block-container { max-width:1200px; padding-top:1.8rem; padding-bottom:3rem; }
-h1,h2,h3,h4 { color:var(--mocha)!important; font-family:Georgia,serif!important; }
-p,label,.stMarkdown { color:var(--coffee); }
-[data-testid="stSidebar"] { background:#EEE9DF; border-right:1px solid var(--line); }
-[data-testid="stSidebar"] h1,[data-testid="stSidebar"] h2,[data-testid="stSidebar"] h3 { color:var(--mocha)!important; }
-.stButton>button {
-    background:#E4E0D5!important; color:#40372E!important;
-    border:1px solid #CFC5B6!important; border-radius:11px!important;
-    min-height:2.7rem; font-weight:650!important; transition:all .2s ease;
-}
-.stButton>button:hover { background:#D8E2D6!important; border-color:#9EAF9C!important; transform:translateY(-1px); }
-.stTextArea textarea,.stTextInput input {
-    background:var(--paper)!important; color:var(--coffee)!important;
-    border:1px solid #CFC5B6!important; border-radius:11px!important;
-}
-[data-baseweb="select"]>div { background:var(--paper)!important; border-color:#CFC5B6!important; border-radius:10px!important; }
-[data-testid="stMetric"] { background:var(--paper); border:1px solid var(--line); padding:15px; border-radius:13px; }
-[data-testid="stMetricLabel"] { color:var(--muted)!important; }
-[data-testid="stMetricValue"] { color:var(--mocha)!important; }
-[data-testid="stProgressBar"]>div>div { background:var(--sage-dark)!important; }
-hr { border-color:var(--line)!important; }
-.cafe-hero {
-    background:linear-gradient(120deg,#E8E3D8,#F7F5EF 65%,#DDE6DC);
-    border:1px solid var(--line); border-radius:20px; padding:34px;
-    margin-bottom:24px; position:relative; overflow:hidden;
-    box-shadow:0 8px 24px #342B250D; animation:fadeUp .55s ease both;
-}
-.cafe-hero h1 { font-size:clamp(2.3rem,5vw,3.2rem); margin:8px 0; color:#493729!important; }
-.cafe-hero p { font-size:1rem; max-width:650px; color:#65584B; }
-.cafe-hero .cup { font-size:68px; position:absolute; right:38px; bottom:15px; animation:floatCup 3.5s ease-in-out infinite; }
-.menu-card { background:var(--paper); border:1px solid var(--line); border-radius:15px; padding:20px; min-height:120px; box-shadow:0 4px 14px #342B2508; transition:transform .2s ease; }
-.menu-card:hover { transform:translateY(-3px); }
-.menu-card h3 { margin:0 0 8px; font-size:1.2rem; }
-.menu-card p { margin:0; color:var(--muted); }
-.receipt { background:#FFFEFA; color:var(--coffee); border:1px dashed #BDAF9C; border-radius:10px; padding:26px; max-width:760px; margin:18px auto; box-shadow:0 10px 25px #342B2510; animation:fadeUp .5s ease both; }
-.receipt-title { text-align:center; font-family:Georgia,serif; font-size:27px; font-weight:700; color:var(--mocha); }
-.receipt-small { text-align:center; font-size:12px; color:var(--muted); }
-.receipt-line { border-top:1px dashed #C9BDAE; margin:16px 0; }
-.receipt-row { display:flex; justify-content:space-between; gap:16px; margin:10px 0; }
-.receipt-section { font-weight:700; color:var(--mocha); margin:16px 0 8px; }
-.receipt-chip { display:inline-block; padding:6px 10px; margin:4px; border-radius:7px; background:var(--sage); color:#405A43; font-size:13px; }
-.receipt-chip.missing { background:#F1E4DC; color:#80513D; }
-.receipt-status { text-align:center; font-weight:800; color:var(--mocha); }
-.bean { display:inline-block; animation:beanFloat 2.6s ease-in-out infinite; }
-.steam { display:inline-block; animation:steam 2s ease-in-out infinite; }
-@keyframes floatCup { 0%,100% { transform:translateY(0) rotate(-3deg); } 50% { transform:translateY(-7px) rotate(3deg); } }
-@keyframes beanFloat { 0%,100% { transform:translateY(0); } 50% { transform:translateY(-4px); } }
-@keyframes steam { 0%,100% { transform:translateY(3px); opacity:.4; } 50% { transform:translateY(-6px); opacity:1; } }
-@keyframes fadeUp { from { opacity:0; transform:translateY(9px); } to { opacity:1; transform:translateY(0); } }
-@media(max-width:700px) { .cafe-hero { padding:24px 20px; } .cafe-hero .cup { opacity:.25; right:12px; } .receipt { padding:18px; } }
 
-/* DSA CAFE READABILITY FIX */
-[data-testid="stAlert"] {
-    background: #FFFDF8 !important;
-    border: 1px solid #D8CBBB !important;
-    color: #342B25 !important;
+.stApp {
+    background: var(--cream);
+    color: var(--coffee);
+    font-family: 'Segoe UI', sans-serif;
 }
-[data-testid="stAlert"] p,
-[data-testid="stAlert"] span,
-[data-testid="stAlert"] div {
-    color: #342B25 !important;
+
+[data-testid="stHeader"] {
+    background: rgba(247,245,239,.92);
 }
-.stCode, [data-testid="stCode"],
-[data-testid="stCode"] pre,
-[data-testid="stCode"] code {
-    background: #FFFDF8 !important;
-    color: #342B25 !important;
+
+.block-container {
+    max-width: 1200px;
+    padding-top: 1.8rem;
+    padding-bottom: 3rem;
 }
+
+h1, h2, h3, h4 {
+    color: var(--mocha) !important;
+    font-family: Georgia, serif !important;
+}
+
+p, label, .stMarkdown {
+    color: var(--coffee);
+}
+
+[data-testid="stSidebar"] {
+    background: #EEE9DF;
+    border-right: 1px solid var(--line);
+}
+
+[data-testid="stSidebar"] h1,
+[data-testid="stSidebar"] h2,
+[data-testid="stSidebar"] h3 {
+    color: var(--mocha) !important;
+}
+
+.stButton > button {
+    background: #E4E0D5 !important;
+    color: #40372E !important;
+    border: 1px solid #CFC5B6 !important;
+    border-radius: 11px !important;
+    min-height: 2.7rem;
+    font-weight: 650 !important;
+    transition: all .2s ease;
+}
+
+.stButton > button:hover {
+    background: #D8E2D6 !important;
+    border-color: #9EAF9C !important;
+    transform: translateY(-1px);
+}
+
 .stTextArea textarea,
 .stTextInput input {
     background: #FFFFFF !important;
-    color: #342B25 !important;
-    caret-color: #342B25 !important;
-}
-[data-testid="stMarkdownContainer"] p,
-[data-testid="stMarkdownContainer"] li {
-    color: #342B25;
+    color: var(--coffee) !important;
+    border: 1px solid #CFC5B6 !important;
+    border-radius: 11px !important;
 }
 
+[data-baseweb="select"] > div {
+    background: var(--paper) !important;
+    border-color: #CFC5B6 !important;
+    border-radius: 10px !important;
+}
 
-/* DSA CAFE - FORCE LIGHT CREAM STATUS BOXES */
+[data-testid="stMetric"] {
+    background: var(--paper);
+    border: 1px solid var(--line);
+    padding: 15px;
+    border-radius: 13px;
+}
+
+[data-testid="stMetricLabel"] {
+    color: var(--muted) !important;
+}
+
+[data-testid="stMetricValue"] {
+    color: var(--mocha) !important;
+}
+
+[data-testid="stProgressBar"] > div > div {
+    background: var(--sage-dark) !important;
+}
+
+hr {
+    border-color: var(--line) !important;
+}
+
+.cafe-hero {
+    background: linear-gradient(
+        120deg, #E8E3D8, #F7F5EF 65%, #DDE6DC
+    );
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    padding: 34px;
+    margin-bottom: 24px;
+    position: relative;
+    overflow: hidden;
+    box-shadow: 0 8px 24px #342B250D;
+    animation: fadeUp .55s ease both;
+}
+
+.cafe-hero h1 {
+    font-size: clamp(2.3rem, 5vw, 3.2rem);
+    margin: 8px 0;
+    color: #493729 !important;
+}
+
+.cafe-hero p {
+    font-size: 1rem;
+    max-width: 650px;
+    color: #65584B;
+}
+
+.cafe-hero .cup {
+    font-size: 68px;
+    position: absolute;
+    right: 38px;
+    bottom: 15px;
+    animation: floatCup 3.5s ease-in-out infinite;
+}
+
+.menu-card {
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 15px;
+    padding: 20px;
+    min-height: 120px;
+    box-shadow: 0 4px 14px #342B2508;
+    transition: transform .2s ease;
+}
+
+.menu-card:hover {
+    transform: translateY(-3px);
+}
+
+.menu-card h3 {
+    margin: 0 0 8px;
+    font-size: 1.2rem;
+}
+
+.menu-card p {
+    margin: 0;
+    color: var(--muted);
+}
+
+.receipt {
+    background: #FFFEFA;
+    color: var(--coffee);
+    border: 1px dashed #BDAF9C;
+    border-radius: 10px;
+    padding: 26px;
+    max-width: 760px;
+    margin: 18px auto;
+    box-shadow: 0 10px 25px #342B2510;
+    animation: fadeUp .5s ease both;
+}
+
+.receipt-title {
+    text-align: center;
+    font-family: Georgia, serif;
+    font-size: 27px;
+    font-weight: 700;
+    color: var(--mocha);
+}
+
+.receipt-small {
+    text-align: center;
+    font-size: 12px;
+    color: var(--muted);
+}
+
+.receipt-line {
+    border-top: 1px dashed #C9BDAE;
+    margin: 16px 0;
+}
+
+.receipt-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    margin: 10px 0;
+}
+
+.receipt-section {
+    font-weight: 700;
+    color: var(--mocha);
+    margin: 16px 0 8px;
+}
+
+.receipt-chip {
+    display: inline-block;
+    padding: 6px 10px;
+    margin: 4px;
+    border-radius: 7px;
+    background: var(--sage);
+    color: #405A43;
+    font-size: 13px;
+}
+
+.receipt-chip.missing {
+    background: #F1E4DC;
+    color: #80513D;
+}
+
+.receipt-status {
+    text-align: center;
+    font-weight: 800;
+    color: var(--mocha);
+}
+
+.bean {
+    display: inline-block;
+    animation: beanFloat 2.6s ease-in-out infinite;
+}
+
+.steam {
+    display: inline-block;
+    animation: steam 2s ease-in-out infinite;
+}
+
+@keyframes floatCup {
+    0%, 100% { transform: translateY(0) rotate(-3deg); }
+    50% { transform: translateY(-7px) rotate(3deg); }
+}
+
+@keyframes beanFloat {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-4px); }
+}
+
+@keyframes steam {
+    0%, 100% { transform: translateY(3px); opacity: .4; }
+    50% { transform: translateY(-6px); opacity: 1; }
+}
+
+@keyframes fadeUp {
+    from { opacity: 0; transform: translateY(9px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+@media(max-width:700px) {
+    .cafe-hero { padding: 24px 20px; }
+    .cafe-hero .cup { opacity: .25; right: 12px; }
+    .receipt { padding: 18px; }
+}
+
+/* Readable status boxes */
+
 [data-testid="stAlert"],
 .stAlert,
 div[role="alert"],
@@ -159,10 +329,7 @@ div[role="alert"] *,
     color: #604936 !important;
 }
 
-[data-testid="stMarkdownContainer"] p,
-[data-testid="stMarkdownContainer"] li {
-    color: #342B25 !important;
-}
+/* Readable code boxes */
 
 [data-testid="stCode"],
 [data-testid="stCode"] pre,
@@ -172,36 +339,25 @@ div[role="alert"] *,
     border-radius: 10px !important;
 }
 
+/* Readable inputs */
+
 .stTextArea textarea,
 .stTextInput input {
     background: #FFFDF7 !important;
-    color: #342B25 !important;
-    border: 1px solid #D8C7AE !important;
-}
-
-</style>
-"""
-
-if hasattr(st, "html"):
-    st.html(CAFE_CSS)
-else:
-    st.markdown(CAFE_CSS, unsafe_allow_html=True)
-
-# Additional readable café styling
-st.markdown("""
-<style>
-
-/* Input and code-answer areas */
-.stTextArea textarea,
-.stTextInput input {
-    background-color: #FFFDF7 !important;
     color: #493629 !important;
     border: 1.5px solid #C9AD91 !important;
     border-radius: 12px !important;
     caret-color: #493629 !important;
 }
 
+.stTextArea textarea::placeholder,
+.stTextInput input::placeholder {
+    color: #9B806B !important;
+    opacity: 1 !important;
+}
+
 /* Dropdowns */
+
 div[data-baseweb="select"] > div {
     background-color: #FFFDF7 !important;
     border: 1.5px solid #C9AD91 !important;
@@ -212,47 +368,53 @@ div[data-baseweb="select"] * {
     color: #493629 !important;
 }
 
-/* Labels and placeholders */
+/* Labels */
+
 .stTextArea label,
 .stTextInput label,
 .stSelectbox label {
     color: #604832 !important;
 }
 
-.stTextArea textarea::placeholder,
-.stTextInput input::placeholder {
-    color: #9B806B !important;
-    opacity: 1 !important;
-}
-
-/* Feedback and alert boxes */
-div[data-testid="stAlert"] {
-    background-color: #FFF8EC !important;
-    color: #493629 !important;
-    border-radius: 12px !important;
-}
-
 /* Expanders */
+
 div[data-testid="stExpander"] {
     background-color: #FFFDF7 !important;
     border: 1px solid #D9C5AF !important;
     border-radius: 12px !important;
 }
 
+[data-testid="stMarkdownContainer"] p,
+[data-testid="stMarkdownContainer"] li {
+    color: #342B25 !important;
+}
 </style>
-""", unsafe_allow_html=True)
+"""
 
-
+if hasattr(st, "html"):
+    st.html(CAFE_CSS)
+else:
+    st.markdown(CAFE_CSS, unsafe_allow_html=True)
 
 
 def render_cafe_html(markup):
-    """Render app HTML directly so it cannot appear as a Markdown code block."""
+    """Render HTML directly instead of displaying HTML tags as text."""
     markup = textwrap.dedent(markup).strip()
+
     if hasattr(st, "html"):
         st.html(markup)
     else:
         st.markdown(markup, unsafe_allow_html=True)
 
+
+# ==========================================
+# 📦 SHARED DATA LOADER
+# ==========================================
+
+@st.cache_resource
+def load_learning_data():
+    with open(MODULES_PATH, "rb") as file:
+        return pickle.load(file)
 
 
 # ==========================================
@@ -272,7 +434,8 @@ def load_cafe_models():
     )
 
     semantic_model = SentenceTransformer(
-        os.path.join(MODEL_PATH, "semantic_model")
+        os.path.join(MODEL_PATH, "semantic_model"),
+        device="cpu"
     )
 
     rubrics = joblib.load(
@@ -287,7 +450,14 @@ def load_cafe_models():
         os.path.join(MODEL_PATH, "optional_concepts.pkl")
     )
 
-    return questions, classifier, semantic_model, rubrics, aliases, optional
+    return (
+        questions,
+        classifier,
+        semantic_model,
+        rubrics,
+        aliases,
+        optional
+    )
 
 
 try:
@@ -301,12 +471,16 @@ try:
     ) = load_cafe_models()
 
 except Exception as error:
+
     st.error("☕ The café is having trouble opening its kitchen!")
     st.caption(str(error))
+
     st.info(
-        "In Colab, run the Google Drive mount cell first, then rerun this app. "
-        "Check that DSA_Cafe/model_artifacts is present in MyDrive."
+        "Check that question_bank.csv and the "
+        "clean_notebook_artifacts folder are present "
+        "in your app folder."
     )
+
     st.stop()
 
 
@@ -328,16 +502,23 @@ def concept_is_present(answer, aliases):
     answer = normalize_text(answer)
 
     negations = [
-        "not", "cannot", "can not", "cant",
-        "never", "without", "no"
+        "not",
+        "cannot",
+        "can not",
+        "cant",
+        "never",
+        "without",
+        "no"
     ]
 
     for alias in aliases:
 
         alias = normalize_text(alias)
 
-        pattern = r"\b" + re.escape(alias) + r"\b"
+        if not alias:
+            continue
 
+        pattern = r"\b" + re.escape(alias) + r"\b"
         matches = list(re.finditer(pattern, answer))
 
         for match in matches:
@@ -423,11 +604,13 @@ def evaluate_answer(question_id, student_answer):
     question_emb = embeddings[2]
 
     similarity = cosine_similarity(
-        [answer_emb], [reference_emb]
+        [answer_emb],
+        [reference_emb]
     )[0][0]
 
     coverage_result = calculate_smart_coverage(
-        student_answer, question_id
+        student_answer,
+        question_id
     )
 
     coverage = coverage_result["coverage"]
@@ -467,14 +650,23 @@ def evaluate_answer(question_id, student_answer):
 # ==========================================
 
 def show_receipt(result):
+
     prediction = result["prediction"]
 
     if prediction == "Correct":
-        emoji, message, status = "🌟", "Beautifully brewed! You understood this concept.", "ORDER COMPLETE"
+        emoji = "🌟"
+        message = "Beautifully brewed! You understood this concept."
+        status = "ORDER COMPLETE"
+
     elif prediction == "Partial":
-        emoji, message, status = "☕", "A lovely start! A few ingredients are still missing.", "A LITTLE MORE BREWING"
+        emoji = "☕"
+        message = "A lovely start! A few ingredients are still missing."
+        status = "A LITTLE MORE BREWING"
+
     else:
-        emoji, message, status = "🌱", "Every expert starts somewhere. Let's try another sip!", "LET'S PRACTISE AGAIN"
+        emoji = "🌱"
+        message = "Every expert starts somewhere. Let's try another sip!"
+        status = "LET'S PRACTISE AGAIN"
 
     matched_html = "".join(
         f'<span class="receipt-chip">✓ {html.escape(str(item))}</span>'
@@ -488,49 +680,90 @@ def show_receipt(result):
 
     safe_question = html.escape(str(result["question"]))
     safe_reference = html.escape(str(result["reference"]))
+
     coverage_pct = result["coverage"] * 100
     similarity_pct = result["similarity"] * 100
 
     receipt_html = f"""
     <div class="receipt">
+
       <div class="receipt-title">☕ DSA CAFÉ</div>
       <div class="receipt-small">YOUR PERSONAL LEARNING RECEIPT</div>
-      <div class="receipt-small">Freshly brewed feedback · Made with care ♡</div>
-      <div class="receipt-line"></div>
-      <div class="receipt-row"><span>Order number</span><strong>{html.escape(str(result["question_id"]))}</strong></div>
-      <div style="margin:14px 0;color:#604833;line-height:1.65;">
-        <strong>Today's question</strong><br>{safe_question}
+      <div class="receipt-small">
+        Freshly brewed feedback · Made with care ♡
       </div>
+
       <div class="receipt-line"></div>
+
+      <div class="receipt-row">
+        <span>Order number</span>
+        <strong>{html.escape(str(result["question_id"]))}</strong>
+      </div>
+
+      <div style="margin:14px 0;color:#604833;line-height:1.65;">
+        <strong>Today's question</strong><br>
+        {safe_question}
+      </div>
+
+      <div class="receipt-line"></div>
+
       <div style="text-align:center;font-size:34px;">{emoji}</div>
-      <div class="receipt-status" style="font-size:22px;">{html.escape(str(prediction)).upper()}</div>
-      <div style="text-align:center;color:#806B5A;line-height:1.6;margin-top:5px;">{html.escape(message)}</div>
+
+      <div class="receipt-status" style="font-size:22px;">
+        {html.escape(str(prediction)).upper()}
+      </div>
+
+      <div style="text-align:center;color:#806B5A;line-height:1.6;margin-top:5px;">
+        {html.escape(message)}
+      </div>
+
       <div class="receipt-line"></div>
-      <div class="receipt-row"><span>Concept coverage</span><strong>{coverage_pct:.0f}%</strong></div>
+
+      <div class="receipt-row">
+        <span>Concept coverage</span>
+        <strong>{coverage_pct:.0f}%</strong>
+      </div>
+
       <div style="height:9px;background:#EFE5D9;border-radius:99px;overflow:hidden;">
         <div style="height:9px;width:{coverage_pct:.0f}%;background:#A98A70;border-radius:99px;"></div>
       </div>
-      <div class="receipt-row"><span>Semantic similarity</span><strong>{similarity_pct:.1f}%</strong></div>
+
+      <div class="receipt-row">
+        <span>Semantic similarity</span>
+        <strong>{similarity_pct:.1f}%</strong>
+      </div>
+
       <div class="receipt-line"></div>
+
       <div class="receipt-section">🌼 WHAT YOU UNDERSTOOD</div>
       <div>{matched_html}</div>
+
       <div class="receipt-section">📌 WHAT TO WORK ON</div>
       <div>{missing_html}</div>
+
       <div class="receipt-line"></div>
+
       <div class="receipt-section">📖 BARISTA'S REFERENCE</div>
-      <div style="line-height:1.75;color:#604833;">{safe_reference}</div>
+      <div style="line-height:1.75;color:#604833;">
+        {safe_reference}
+      </div>
+
       <div class="receipt-line"></div>
+
       <div class="receipt-status">{status}</div>
-      <div class="receipt-small" style="margin-top:12px;">Thank you for learning with us ♡<br>One concept at a time. One cup at a time.</div>
+
+      <div class="receipt-small" style="margin-top:12px;">
+        Thank you for learning with us ♡<br>
+        One concept at a time. One cup at a time.
+      </div>
+
     </div>
     """
 
-    # st.html renders the receipt as HTML rather than showing its tags as text.
     if hasattr(st, "html"):
         st.html(receipt_html)
     else:
         st.markdown(receipt_html, unsafe_allow_html=True)
-
 
 
 # ==========================================
@@ -546,13 +779,6 @@ if "beans" not in st.session_state:
 if "last_result" not in st.session_state:
     st.session_state.last_result = None
 
-
-# ==========================================
-
-# ==========================================
-# ☕ DSA CAFÉ - NAVIGATION
-# ==========================================
-
 if "coding_attempts" not in st.session_state:
     st.session_state.coding_attempts = 0
 
@@ -562,7 +788,13 @@ if "coding_passes" not in st.session_state:
 if "coding_result" not in st.session_state:
     st.session_state.coding_result = None
 
+
+# ==========================================
+# ☕ DSA CAFÉ - NAVIGATION
+# ==========================================
+
 with st.sidebar:
+
     st.markdown("# ☕ DSA Café")
     st.caption("A little learning, a little coffee")
 
@@ -571,7 +803,14 @@ with st.sidebar:
 
     page = st.radio(
         "Choose your table",
-        ["Café Home", "Coding Table", "AI Barista", "Progress Dashboard", "Tree & Graph Practice", "DSA Question Library"],
+        [
+            "Café Home",
+            "Coding Table",
+            "AI Barista",
+            "Progress Dashboard",
+            "Tree & Graph Practice",
+            "DSA Question Library"
+        ],
         key="cafe_navigation"
     )
 
@@ -590,12 +829,19 @@ with st.sidebar:
     st.markdown("---")
 
     if st.button("🧹 Start a fresh café session"):
+
         st.session_state.history = []
         st.session_state.beans = 0
         st.session_state.last_result = None
+
         st.session_state.coding_attempts = 0
         st.session_state.coding_passes = 0
         st.session_state.coding_result = None
+
+        for key in list(st.session_state.keys()):
+            if key.startswith("drag_passed_"):
+                st.session_state[key] = False
+
         st.rerun()
 
 
@@ -607,11 +853,13 @@ history = st.session_state.history
 attempts = len(history)
 
 correct_count = sum(
-    item["prediction"] == "Correct" for item in history
+    item["prediction"] == "Correct"
+    for item in history
 )
 
 accuracy = (
-    correct_count / attempts * 100 if attempts else 0
+    correct_count / attempts * 100
+    if attempts else 0
 )
 
 
@@ -667,6 +915,7 @@ if page == "Café Home":
     st.markdown("### 🪴 Your café journey")
 
     m1, m2, m3, m4 = st.columns(4)
+
     m1.metric("Explanations tried", attempts)
     m2.metric("Correct brews", correct_count)
     m3.metric("Accuracy", f"{accuracy:.0f}%")
@@ -679,13 +928,14 @@ if page == "Café Home":
 
     st.markdown("---")
     st.markdown("### ☕ Ready to get started?")
-    st.write("Choose **Coding Table** or **AI Barista** from the sidebar.")
+    st.write(
+        "Choose **Coding Table** or **AI Barista** from the sidebar."
+    )
 
 
 # ==========================================
 # 💻 PAGE 2 - CODING TABLE
 # ==========================================
-
 
 elif page == "Coding Table":
 
@@ -714,6 +964,7 @@ elif page == "Coding Table":
                 r"\+=|sum\s*=\s*sum\s*\+"
             ]
         },
+
         "C02 · Find Largest Element": {
             "topic": "Arrays",
             "task": "Find the largest value in an integer array using a loop.",
@@ -727,6 +978,7 @@ elif page == "Coding Table":
                 r"\bprintf\s*\("
             ]
         },
+
         "C03 · Create a Linked List": {
             "topic": "Linked Lists",
             "task": "Define a node structure and connect nodes using next pointers.",
@@ -740,6 +992,7 @@ elif page == "Coding Table":
                 r"\bprintf\s*\("
             ]
         },
+
         "C04 · Stack Operations": {
             "topic": "Stacks",
             "task": "Implement push and pop operations using an array-based stack.",
@@ -753,6 +1006,7 @@ elif page == "Coding Table":
                 r"\bprintf\s*\("
             ]
         },
+
         "C05 · Queue Operations": {
             "topic": "Queues",
             "task": "Implement insertion and deletion using an array-based queue.",
@@ -766,6 +1020,7 @@ elif page == "Coding Table":
                 r"dequeue|delete"
             ]
         },
+
         "C06 · Binary Tree Traversal": {
             "topic": "Trees",
             "task": "Create a binary tree and display its preorder traversal.",
@@ -779,6 +1034,7 @@ elif page == "Coding Table":
                 r"\bprintf\s*\("
             ]
         },
+
         "C07 · Graph Representation": {
             "topic": "Graphs",
             "task": "Represent a graph using an adjacency matrix and display its connections.",
@@ -805,11 +1061,11 @@ elif page == "Coding Table":
     st.markdown(
         f"""
         <div class="menu-card">
-            <h3>{selected_challenge}</h3>
-            <p><b>Topic:</b> {challenge["topic"]}</p>
-            <p>{challenge["task"]}</p>
-            <p><b>Example:</b> {challenge["example"]}</p>
-            <p><b>Hint:</b> {challenge["hint"]}</p>
+            <h3>{html.escape(selected_challenge)}</h3>
+            <p><b>Topic:</b> {html.escape(challenge["topic"])}</p>
+            <p>{html.escape(challenge["task"])}</p>
+            <p><b>Example:</b> {html.escape(challenge["example"])}</p>
+            <p><b>Hint:</b> {html.escape(challenge["hint"])}</p>
         </div>
         """,
         unsafe_allow_html=True
@@ -818,15 +1074,28 @@ elif page == "Coding Table":
     coding_code = st.text_area(
         "Write your C solution",
         height=280,
-        placeholder="#include <stdio.h>\n\nint main() {\n    // Write your solution here\n    return 0;\n}",
+        placeholder=(
+            "#include <stdio.h>\n\n"
+            "int main() {\n"
+            "    // Write your solution here\n"
+            "    return 0;\n"
+            "}"
+        ),
         key="coding_code_all_challenges"
     )
 
     if st.button("☕ Review my code", use_container_width=True):
 
         if not coding_code.strip():
-            st.warning("Your coding table is waiting for your solution.")
+
+            st.warning(
+                "Your coding table is waiting for your solution."
+            )
+
         else:
+
+            st.session_state.coding_attempts += 1
+
             checks = {
                 f"Required concept {i+1}": bool(
                     re.search(pattern, coding_code, re.IGNORECASE)
@@ -837,45 +1106,70 @@ elif page == "Coding Table":
             passed = sum(checks.values())
             total = len(checks)
 
-            st.markdown("### 🧾 Your coding receipt")
-            st.markdown(
-                f"""
-                <div class="receipt">
-                    <div class="receipt-title">THE CODING TABLE</div>
-                    <div class="receipt-small">DSA CAFÉ · CODE REVIEW</div>
-                    <div class="receipt-line"></div>
-                    <div class="receipt-row">
-                        <b>Challenge</b><span>{selected_challenge}</span>
-                    </div>
-                    <div class="receipt-row">
-                        <b>Concept checks</b><b>{passed}/{total}</b>
-                    </div>
-                    <div class="receipt-status">
-                        {"☕ All listed concepts found!" if passed == total else "☕ Keep improving your solution!"}
-                    </div>
+            if passed == total:
+                st.session_state.coding_passes += 1
+
+            st.session_state.coding_result = {
+                "challenge": selected_challenge,
+                "passed": passed,
+                "total": total,
+                "checks": checks
+            }
+
+    if st.session_state.coding_result is not None:
+
+        result = st.session_state.coding_result
+
+        st.markdown("### 🧾 Your coding receipt")
+
+        st.markdown(
+            f"""
+            <div class="receipt">
+                <div class="receipt-title">THE CODING TABLE</div>
+                <div class="receipt-small">DSA CAFÉ · CODE REVIEW</div>
+                <div class="receipt-line"></div>
+                <div class="receipt-row">
+                    <b>Challenge</b>
+                    <span>{html.escape(result["challenge"])}</span>
                 </div>
-                """,
-                unsafe_allow_html=True
-            )
+                <div class="receipt-row">
+                    <b>Concept checks</b>
+                    <b>{result["passed"]}/{result["total"]}</b>
+                </div>
+                <div class="receipt-status">
+                    {"☕ All listed concepts found!" if result["passed"] == result["total"] else "☕ Keep improving your solution!"}
+                </div>
+            </div>
+            """,
+            unsafe_allow_html=True
+        )
 
-            st.markdown("### 🔍 Barista's code review")
-            for label, result in checks.items():
-                if result:
-                    st.success("✓ " + label)
-                else:
-                    st.error("✗ " + label)
+        st.markdown("### 🔍 Barista's code review")
 
-            st.info(
-                "This is a concept-based static review. "
-                "It does not compile or execute your C program, "
-                "so passing these checks does not guarantee correctness."
-            )
+        for label, passed_check in result["checks"].items():
+
+            if passed_check:
+                st.success("✓ " + label)
+            else:
+                st.error("✗ " + label)
+
+        st.info(
+            "This is a concept-based static review. "
+            "It does not compile or execute your C program, "
+            "so passing these checks does not guarantee correctness."
+        )
 
     st.markdown("---")
+
     st.caption(
         "Practice all seven challenges. Test your C programs in a compiler "
         "before treating them as completed."
     )
+
+
+# ==========================================
+# 🧑‍🍳 PAGE 3 - AI BARISTA
+# ==========================================
 
 elif page == "AI Barista":
 
@@ -914,6 +1208,13 @@ elif page == "AI Barista":
 
     question_options = topic_questions["question_id"].tolist()
 
+    if not question_options:
+
+        st.warning(
+            "No questions were found for this topic in question_bank.csv."
+        )
+        st.stop()
+
     selected_question = st.selectbox(
         "Pick a question",
         question_options,
@@ -935,7 +1236,9 @@ elif page == "AI Barista":
                         font-weight:700; letter-spacing:1px;">
                 TODAY'S ORDER · {html.escape(selected_question)}
             </div>
-            <h3>{html.escape(question_rubrics[selected_question]["question"])}</h3>
+            <h3>
+                {html.escape(question_rubrics[selected_question]["question"])}
+            </h3>
             <p>
                 Explain the concept in your own words.
                 Include examples or code where useful.
@@ -963,13 +1266,19 @@ elif page == "AI Barista":
     if st.button("☕ Serve my answer", use_container_width=True):
 
         if not student_answer.strip():
-            st.warning("Your Barista needs an answer to taste first!")
+
+            st.warning(
+                "Your Barista needs an answer to taste first!"
+            )
 
         else:
+
             with st.spinner(
                 "Your Barista is carefully tasting your explanation..."
             ):
+
                 try:
+
                     result = evaluate_answer(
                         selected_question,
                         student_answer
@@ -985,13 +1294,18 @@ elif page == "AI Barista":
 
                     if result["prediction"] == "Correct":
                         st.session_state.beans += 5
+
                     elif result["prediction"] == "Partial":
                         st.session_state.beans += 2
+
                     else:
                         st.session_state.beans += 1
 
                 except Exception as error:
-                    st.error("The Barista spilled a little coffee!")
+
+                    st.error(
+                        "The Barista spilled a little coffee!"
+                    )
                     st.exception(error)
 
     if st.session_state.last_result is not None:
@@ -1002,38 +1316,57 @@ elif page == "AI Barista":
         show_receipt(st.session_state.last_result)
 
         st.markdown(
-            "<div style='text-align:center; color:#8A6B4D;'>"
-            "Keep going. Every attempt helps you learn."
-            "</div>",
+            """
+            <div style='text-align:center; color:#8A6B4D;'>
+                Keep going. Every attempt helps you learn.
+            </div>
+            """,
             unsafe_allow_html=True
         )
 
 
 # ==========================================
-
-
+# 📊 PAGE 4 - PROGRESS DASHBOARD
+# ==========================================
 
 elif page == "Progress Dashboard":
 
     st.title("☕ Your Learning Progress")
     st.write("Your saved learning activity report.")
 
-    with open(
-        os.path.join(
-            SAVE_PATH, "clean_notebook_artifacts",
-            "streamlit_learning_modules.pkl"
-        ),
-        "rb"
-    ) as file:
-        learning_data = pickle.load(file)
+    try:
 
-    progress = learning_data.get("student_progress")
+        learning_data = load_learning_data()
+        progress = learning_data.get("student_progress")
 
-    if progress is not None and not progress.empty:
-        st.metric("Saved activities", len(progress))
-        st.dataframe(progress, use_container_width=True, hide_index=True)
-    else:
-        st.info("No saved progress records are available yet.")
+        if progress is not None and not progress.empty:
+
+            st.metric("Saved activities", len(progress))
+
+            st.dataframe(
+                progress,
+                use_container_width=True,
+                hide_index=True
+            )
+
+        else:
+
+            st.info(
+                "No saved progress records are available yet."
+            )
+
+    except Exception as error:
+
+        st.error("Unable to load the saved progress report.")
+        st.caption(str(error))
+
+    st.markdown("---")
+
+    col1, col2, col3 = st.columns(3)
+
+    col1.metric("AI Barista attempts", attempts)
+    col2.metric("Correct explanations", correct_count)
+    col3.metric("Session accuracy", f"{accuracy:.1f}%")
 
     st.caption(
         "Saved activity results are shown as recorded. "
@@ -1041,30 +1374,35 @@ elif page == "Progress Dashboard":
     )
 
 
+# ==========================================
+# 🌳 PAGE 5 - TREE & GRAPH PRACTICE
+# ==========================================
 
 elif page == "Tree & Graph Practice":
 
-    import pickle
     from streamlit_sortables import sort_items
 
     st.title("🌳 Tree & Graph Practice")
+
     st.write(
         "Drag the nodes into the correct traversal order. "
         "Arrange them like a DSA expert!"
     )
 
-    with open(
-        os.path.join(
-            SAVE_PATH,
-            "clean_notebook_artifacts",
-            "streamlit_learning_modules.pkl"
-        ),
-        "rb"
-    ) as file:
-        learning_data = pickle.load(file)
+    try:
 
-    tree_data = learning_data["tree_traversals"]
-    graph_data = learning_data["graph_traversals"]
+        learning_data = load_learning_data()
+
+        tree_data = learning_data["tree_traversals"]
+        graph_data = learning_data["graph_traversals"]
+
+    except Exception as error:
+
+        st.error(
+            "Unable to load the tree and graph practice data."
+        )
+        st.caption(str(error))
+        st.stop()
 
     activities = [
         "Tree Inorder",
@@ -1091,18 +1429,21 @@ elif page == "Tree & Graph Practice":
     instructions = {
         "Tree Inorder":
             "Left subtree → Root → Right subtree.",
+
         "Tree Preorder":
             "Root → Left subtree → Right subtree.",
+
         "Tree Postorder":
             "Left subtree → Right subtree → Root.",
+
         "Graph BFS":
             "Visit neighbouring vertices level by level using a queue.",
+
         "Graph DFS":
             "Explore a path deeply before backtracking."
     }
 
     expected = answers[activity]
-
 
     def get_nodes(sequence):
         """Convert supported traversal formats into comparable strings."""
@@ -1111,47 +1452,74 @@ elif page == "Tree & Graph Practice":
             return []
 
         if isinstance(sequence, str):
+
             value = sequence.strip()
 
             if value.startswith("[") and value.endswith("]"):
+
                 try:
+
                     import ast as safe_ast
+
                     parsed = safe_ast.literal_eval(value)
+
                     if isinstance(parsed, (list, tuple)):
-                        return [str(x).strip() for x in parsed]
+                        return [
+                            str(x).strip()
+                            for x in parsed
+                        ]
+
                 except (ValueError, SyntaxError):
                     pass
 
             return value.replace(",", " ").split()
 
-        if isinstance(sequence, (list, tuple, np.ndarray, pd.Series)):
-            return [str(x).strip() for x in sequence]
+        if isinstance(
+            sequence,
+            (list, tuple, np.ndarray, pd.Series)
+        ):
+
+            return [
+                str(x).strip()
+                for x in sequence
+            ]
 
         return str(sequence).strip().replace(",", " ").split()
-     correct_nodes = get_nodes(expected)
 
+    # IMPORTANT: Keep this line aligned with def get_nodes.
+    correct_nodes = get_nodes(expected)
+
+    if not correct_nodes:
+
+        st.warning(
+            "No traversal nodes were found for this activity."
+        )
+        st.stop()
 
     st.markdown("---")
     st.subheader("☕ Your traversal challenge")
-    st.info(instructions[activity])
 
     st.markdown(
         "**Drag the cards horizontally to arrange the correct order.**"
     )
 
-    # Create a shuffled arrangement once per challenge
     state_key = "drag_nodes_" + activity
 
+    # Create a shuffled arrangement once per challenge.
     if state_key not in st.session_state:
+
         shuffled = correct_nodes.copy()
-        random.Random(activity + "_DSA_CAFE").shuffle(shuffled)
+
+        random.Random(
+            activity + "_DSA_CAFE"
+        ).shuffle(shuffled)
 
         if len(shuffled) > 1 and shuffled == correct_nodes:
             shuffled = shuffled[1:] + shuffled[:1]
 
         st.session_state[state_key] = shuffled
 
-    # Actual interactive drag-and-drop component
+    # Interactive drag-and-drop component.
     arranged_nodes = sort_items(
         st.session_state[state_key],
         direction="horizontal",
@@ -1179,6 +1547,7 @@ elif page == "Tree & Graph Practice":
             passed_key = "drag_passed_" + activity
 
             if not st.session_state.get(passed_key, False):
+
                 st.session_state.beans += 5
                 st.session_state[passed_key] = True
 
@@ -1193,9 +1562,14 @@ elif page == "Tree & Graph Practice":
                 + instructions[activity]
             )
 
-    if st.session_state.get("drag_passed_" + activity, False):
+    if st.session_state.get(
+        "drag_passed_" + activity,
+        False
+    ):
 
-        st.success("☕ Challenge completed! You earned 5 coffee beans.")
+        st.success(
+            "☕ Challenge completed! You earned 5 coffee beans."
+        )
 
     st.markdown("---")
 
@@ -1214,82 +1588,132 @@ elif page == "Tree & Graph Practice":
 
         st.rerun()
 
+    completed_count = sum(
+        st.session_state.get(
+            "drag_passed_" + name,
+            False
+        )
+        for name in activities
+    )
+
+    st.progress(completed_count / len(activities))
+
+    st.caption(
+        f"Challenges completed: {completed_count}/{len(activities)}"
+    )
+
     st.caption(
         "Complete all five challenges to strengthen your "
         "tree and graph traversal skills!"
     )
 
 
+# ==========================================
+# 📚 PAGE 6 - DSA QUESTION LIBRARY
+# ==========================================
 
 elif page == "DSA Question Library":
 
     st.title("📚 DSA Question Library")
-    st.write("Browse the 30 saved questions across six DSA topics.")
 
-    with open(
-        os.path.join(
-            SAVE_PATH, "clean_notebook_artifacts",
-            "streamlit_learning_modules.pkl"
-        ),
-        "rb"
-    ) as file:
-        learning_data = pickle.load(file)
+    st.write(
+        "Browse the 30 saved questions across six DSA topics."
+    )
 
-    bank = learning_data.get("question_bank")
+    try:
+
+        learning_data = load_learning_data()
+        bank = learning_data.get("question_bank")
+
+    except Exception as error:
+
+        st.error("Unable to load the DSA question library.")
+        st.caption(str(error))
+        st.stop()
 
     if bank is None or bank.empty:
-        st.warning("The saved question bank is empty.")
+
+        st.warning(
+            "The saved question bank is empty."
+        )
+
     else:
+
         if "topic" in bank.columns:
-            topics = sorted(bank["topic"].dropna().unique().tolist())
+
+            topics = sorted(
+                bank["topic"].dropna().unique().tolist()
+            )
+
             topic = st.selectbox(
                 "Choose a topic",
                 topics,
                 key="question_library_topic"
             )
-            topic_bank = bank[bank["topic"] == topic].reset_index(drop=True)
+
+            topic_bank = bank[
+                bank["topic"] == topic
+            ].reset_index(drop=True)
+
         else:
+
             topic_bank = bank.reset_index(drop=True)
 
-        question_column = (
-            "question" if "question" in topic_bank.columns
-            else topic_bank.columns[0]
-        )
+        if topic_bank.empty:
 
-        question_index = st.selectbox(
-            "Choose a question",
-            range(len(topic_bank)),
-            format_func=lambda i: (
-                str(topic_bank.iloc[i].get("question_id", f"Question {i+1}"))
-            ),
-            key="question_library_item"
-        )
+            st.info(
+                "No questions are available for this topic."
+            )
 
-        selected = topic_bank.iloc[question_index]
+        else:
 
-        st.markdown("### Question")
-        st.write(selected[question_column])
+            question_column = (
+                "question"
+                if "question" in topic_bank.columns
+                else topic_bank.columns[0]
+            )
 
-        if "reference_answer" in topic_bank.columns:
-            with st.expander("View reference answer"):
-                st.write(selected["reference_answer"])
+            question_index = st.selectbox(
+                "Choose a question",
+                range(len(topic_bank)),
+                format_func=lambda i: str(
+                    topic_bank.iloc[i].get(
+                        "question_id",
+                        f"Question {i+1}"
+                    )
+                ),
+                key="question_library_item"
+            )
 
-        if "expected_keywords" in topic_bank.columns:
-            with st.expander("View expected concepts"):
-                st.write(selected["expected_keywords"])
+            selected = topic_bank.iloc[question_index]
+
+            st.markdown("### Question")
+            st.write(selected[question_column])
+
+            if "reference_answer" in topic_bank.columns:
+
+                with st.expander("View reference answer"):
+                    st.write(selected["reference_answer"])
+
+            if "expected_keywords" in topic_bank.columns:
+
+                with st.expander("View expected concepts"):
+                    st.write(selected["expected_keywords"])
 
 
-
+# ==========================================
 # 🌙 FOOTER
 # ==========================================
 
 render_cafe_html("""
 <div style="text-align:center; padding:18px;">
     <div style="font-size:30px;">☕ 🌷 🫘</div>
+
     <div style="font-family:Georgia,serif;
                 font-size:22px; color:#76513A;">
         Stay curious. Stay caffeinated.
     </div>
+
     <div style="font-size:12px; color:#98785A;">
         DSA Café · Brew knowledge, one concept at a time.
     </div>
