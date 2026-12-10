@@ -1,3 +1,4 @@
+
 import random
 import os
 import pickle
@@ -27,9 +28,7 @@ st.set_page_config(
 
 SAVE_PATH = os.path.dirname(os.path.abspath(__file__))
 MODEL_PATH = os.path.join(SAVE_PATH, "clean_notebook_artifacts")
-MODULES_PATH = os.path.join(
-    MODEL_PATH, "streamlit_learning_modules.pkl"
-)
+MODULES_PATH = os.path.join(MODEL_PATH, "streamlit_learning_modules.pkl")
 
 
 # ==========================================
@@ -299,8 +298,6 @@ hr {
     .receipt { padding: 18px; }
 }
 
-/* Readable status boxes */
-
 [data-testid="stAlert"],
 .stAlert,
 div[role="alert"],
@@ -329,8 +326,6 @@ div[role="alert"] *,
     color: #604936 !important;
 }
 
-/* Readable code boxes */
-
 [data-testid="stCode"],
 [data-testid="stCode"] pre,
 [data-testid="stCode"] code {
@@ -338,8 +333,6 @@ div[role="alert"] *,
     color: #342B25 !important;
     border-radius: 10px !important;
 }
-
-/* Readable inputs */
 
 .stTextArea textarea,
 .stTextInput input {
@@ -356,8 +349,6 @@ div[role="alert"] *,
     opacity: 1 !important;
 }
 
-/* Dropdowns */
-
 div[data-baseweb="select"] > div {
     background-color: #FFFDF7 !important;
     border: 1.5px solid #C9AD91 !important;
@@ -368,15 +359,11 @@ div[data-baseweb="select"] * {
     color: #493629 !important;
 }
 
-/* Labels */
-
 .stTextArea label,
 .stTextInput label,
 .stSelectbox label {
     color: #604832 !important;
 }
-
-/* Expanders */
 
 div[data-testid="stExpander"] {
     background-color: #FFFDF7 !important;
@@ -398,7 +385,6 @@ else:
 
 
 def render_cafe_html(markup):
-    """Render HTML directly instead of displaying HTML tags as text."""
     markup = textwrap.dedent(markup).strip()
 
     if hasattr(st, "html"):
@@ -471,16 +457,13 @@ try:
     ) = load_cafe_models()
 
 except Exception as error:
-
     st.error("☕ The café is having trouble opening its kitchen!")
     st.caption(str(error))
-
     st.info(
         "Check that question_bank.csv and the "
         "clean_notebook_artifacts folder are present "
         "in your app folder."
     )
-
     st.stop()
 
 
@@ -489,11 +472,9 @@ except Exception as error:
 # ==========================================
 
 def normalize_text(text):
-
     text = str(text).lower()
     text = re.sub(r"[^a-z0-9\s]", " ", text)
     text = re.sub(r"\s+", " ", text).strip()
-
     return text
 
 
@@ -502,13 +483,8 @@ def concept_is_present(answer, aliases):
     answer = normalize_text(answer)
 
     negations = [
-        "not",
-        "cannot",
-        "can not",
-        "cant",
-        "never",
-        "without",
-        "no"
+        "not", "cannot", "can not", "cant",
+        "never", "without", "no"
     ]
 
     for alias in aliases:
@@ -686,77 +662,56 @@ def show_receipt(result):
 
     receipt_html = f"""
     <div class="receipt">
-
       <div class="receipt-title">☕ DSA CAFÉ</div>
       <div class="receipt-small">YOUR PERSONAL LEARNING RECEIPT</div>
       <div class="receipt-small">
         Freshly brewed feedback · Made with care ♡
       </div>
-
       <div class="receipt-line"></div>
-
       <div class="receipt-row">
         <span>Order number</span>
         <strong>{html.escape(str(result["question_id"]))}</strong>
       </div>
-
       <div style="margin:14px 0;color:#604833;line-height:1.65;">
         <strong>Today's question</strong><br>
         {safe_question}
       </div>
-
       <div class="receipt-line"></div>
-
       <div style="text-align:center;font-size:34px;">{emoji}</div>
-
       <div class="receipt-status" style="font-size:22px;">
         {html.escape(str(prediction)).upper()}
       </div>
-
       <div style="text-align:center;color:#806B5A;line-height:1.6;margin-top:5px;">
         {html.escape(message)}
       </div>
-
       <div class="receipt-line"></div>
-
       <div class="receipt-row">
         <span>Concept coverage</span>
         <strong>{coverage_pct:.0f}%</strong>
       </div>
-
       <div style="height:9px;background:#EFE5D9;border-radius:99px;overflow:hidden;">
         <div style="height:9px;width:{coverage_pct:.0f}%;background:#A98A70;border-radius:99px;"></div>
       </div>
-
       <div class="receipt-row">
         <span>Semantic similarity</span>
         <strong>{similarity_pct:.1f}%</strong>
       </div>
-
       <div class="receipt-line"></div>
-
       <div class="receipt-section">🌼 WHAT YOU UNDERSTOOD</div>
       <div>{matched_html}</div>
-
       <div class="receipt-section">📌 WHAT TO WORK ON</div>
       <div>{missing_html}</div>
-
       <div class="receipt-line"></div>
-
       <div class="receipt-section">📖 BARISTA'S REFERENCE</div>
       <div style="line-height:1.75;color:#604833;">
         {safe_reference}
       </div>
-
       <div class="receipt-line"></div>
-
       <div class="receipt-status">{status}</div>
-
       <div class="receipt-small" style="margin-top:12px;">
         Thank you for learning with us ♡<br>
         One concept at a time. One cup at a time.
       </div>
-
     </div>
     """
 
@@ -825,7 +780,6 @@ with st.sidebar:
     )
 
     st.caption("Earn beans as you practise!")
-
     st.markdown("---")
 
     if st.button("🧹 Start a fresh café session"):
@@ -964,7 +918,6 @@ elif page == "Coding Table":
                 r"\+=|sum\s*=\s*sum\s*\+"
             ]
         },
-
         "C02 · Find Largest Element": {
             "topic": "Arrays",
             "task": "Find the largest value in an integer array using a loop.",
@@ -978,7 +931,6 @@ elif page == "Coding Table":
                 r"\bprintf\s*\("
             ]
         },
-
         "C03 · Create a Linked List": {
             "topic": "Linked Lists",
             "task": "Define a node structure and connect nodes using next pointers.",
@@ -992,7 +944,6 @@ elif page == "Coding Table":
                 r"\bprintf\s*\("
             ]
         },
-
         "C04 · Stack Operations": {
             "topic": "Stacks",
             "task": "Implement push and pop operations using an array-based stack.",
@@ -1006,7 +957,6 @@ elif page == "Coding Table":
                 r"\bprintf\s*\("
             ]
         },
-
         "C05 · Queue Operations": {
             "topic": "Queues",
             "task": "Implement insertion and deletion using an array-based queue.",
@@ -1020,7 +970,6 @@ elif page == "Coding Table":
                 r"dequeue|delete"
             ]
         },
-
         "C06 · Binary Tree Traversal": {
             "topic": "Trees",
             "task": "Create a binary tree and display its preorder traversal.",
@@ -1034,7 +983,6 @@ elif page == "Coding Table":
                 r"\bprintf\s*\("
             ]
         },
-
         "C07 · Graph Representation": {
             "topic": "Graphs",
             "task": "Represent a graph using an adjacency matrix and display its connections.",
@@ -1087,11 +1035,9 @@ elif page == "Coding Table":
     if st.button("☕ Review my code", use_container_width=True):
 
         if not coding_code.strip():
-
             st.warning(
                 "Your coding table is waiting for your solution."
             )
-
         else:
 
             st.session_state.coding_attempts += 1
@@ -1147,7 +1093,6 @@ elif page == "Coding Table":
         st.markdown("### 🔍 Barista's code review")
 
         for label, passed_check in result["checks"].items():
-
             if passed_check:
                 st.success("✓ " + label)
             else:
@@ -1160,7 +1105,6 @@ elif page == "Coding Table":
         )
 
     st.markdown("---")
-
     st.caption(
         "Practice all seven challenges. Test your C programs in a compiler "
         "before treating them as completed."
@@ -1189,12 +1133,8 @@ elif page == "AI Barista":
     """)
 
     topics = [
-        "Arrays",
-        "Linked Lists",
-        "Stacks",
-        "Queues",
-        "Trees",
-        "Graphs"
+        "Arrays", "Linked Lists", "Stacks",
+        "Queues", "Trees", "Graphs"
     ]
 
     selected_topic = st.selectbox(
@@ -1209,7 +1149,6 @@ elif page == "AI Barista":
     question_options = topic_questions["question_id"].tolist()
 
     if not question_options:
-
         st.warning(
             "No questions were found for this topic in question_bank.csv."
         )
@@ -1266,11 +1205,9 @@ elif page == "AI Barista":
     if st.button("☕ Serve my answer", use_container_width=True):
 
         if not student_answer.strip():
-
             st.warning(
                 "Your Barista needs an answer to taste first!"
             )
-
         else:
 
             with st.spinner(
@@ -1294,15 +1231,12 @@ elif page == "AI Barista":
 
                     if result["prediction"] == "Correct":
                         st.session_state.beans += 5
-
                     elif result["prediction"] == "Partial":
                         st.session_state.beans += 2
-
                     else:
                         st.session_state.beans += 1
 
                 except Exception as error:
-
                     st.error(
                         "The Barista spilled a little coffee!"
                     )
@@ -1350,13 +1284,11 @@ elif page == "Progress Dashboard":
             )
 
         else:
-
             st.info(
                 "No saved progress records are available yet."
             )
 
     except Exception as error:
-
         st.error("Unable to load the saved progress report.")
         st.caption(str(error))
 
@@ -1372,7 +1304,6 @@ elif page == "Progress Dashboard":
         "Saved activity results are shown as recorded. "
         "Sample coding tests are not the same as student quiz accuracy."
     )
-
 
 
 # ==========================================
@@ -1433,25 +1364,23 @@ elif page == "Tree & Graph Practice":
     instructions = {
         "Tree Inorder":
             "Left subtree → Root → Right subtree.",
-
         "Tree Preorder":
             "Root → Left subtree → Right subtree.",
-
         "Tree Postorder":
             "Left subtree → Right subtree → Root.",
-
         "Graph BFS":
             "Visit neighbouring vertices level by level using a queue.",
-
         "Graph DFS":
             "Explore a path deeply before backtracking."
     }
 
     def get_nodes(sequence):
+
         if sequence is None:
             return []
 
         if isinstance(sequence, str):
+
             value = sequence.strip()
 
             if value.startswith("[") and value.endswith("]"):
@@ -1496,8 +1425,6 @@ elif page == "Tree & Graph Practice":
         inorder_nodes = get_nodes(tree_data["inorder"])
         preorder_nodes = get_nodes(tree_data["preorder"])
 
-        # Reconstruct a binary tree using inorder + preorder.
-        # This requires unique node values.
         if (
             len(inorder_nodes) != len(preorder_nodes)
             or len(set(inorder_nodes)) != len(inorder_nodes)
@@ -1569,6 +1496,7 @@ elif page == "Tree & Graph Practice":
             build_tree(root_position + 1, right, node_id)
 
         try:
+
             build_tree(0, len(inorder_nodes) - 1)
 
             if preorder_index[0] != len(preorder_nodes):
@@ -1583,15 +1511,23 @@ elif page == "Tree & Graph Practice":
 
         flow_key = "tree_flow_" + activity
 
-        # Initialize each tree only once.
-        if flow_key not in st.session_state:
+        # FIX: repair any old dictionary state and create
+        # a proper StreamlitFlowState object.
+        if (
+            flow_key not in st.session_state
+            or not isinstance(
+                st.session_state[flow_key],
+                StreamlitFlowState
+            )
+        ):
             st.session_state[flow_key] = StreamlitFlowState(
                 nodes=tree_nodes,
                 edges=tree_edges
             )
 
-        # Interactive tree canvas.
-        st.session_state[flow_key] = streamlit_flow(
+        # FIX: Do not assign the return value of streamlit_flow()
+        # to session_state. It is not the flow state object.
+        streamlit_flow(
             key=flow_key,
             state=st.session_state[flow_key],
             height=480,
@@ -1657,7 +1593,8 @@ elif page == "Tree & Graph Practice":
             "🔄 Reset tree layout",
             key="reset_tree_" + activity
         ):
-            del st.session_state[flow_key]
+            if flow_key in st.session_state:
+                del st.session_state[flow_key]
             st.rerun()
 
     # --------------------------------------
@@ -1756,7 +1693,6 @@ elif page == "Tree & Graph Practice":
     )
 
 
-
 # ==========================================
 # 📚 PAGE 6 - DSA QUESTION LIBRARY
 # ==========================================
@@ -1770,12 +1706,10 @@ elif page == "DSA Question Library":
     )
 
     try:
-
         learning_data = load_learning_data()
         bank = learning_data.get("question_bank")
 
     except Exception as error:
-
         st.error("Unable to load the DSA question library.")
         st.caption(str(error))
         st.stop()
@@ -1805,7 +1739,6 @@ elif page == "DSA Question Library":
             ].reset_index(drop=True)
 
         else:
-
             topic_bank = bank.reset_index(drop=True)
 
         if topic_bank.empty:
@@ -1840,12 +1773,10 @@ elif page == "DSA Question Library":
             st.write(selected[question_column])
 
             if "reference_answer" in topic_bank.columns:
-
                 with st.expander("View reference answer"):
                     st.write(selected["reference_answer"])
 
             if "expected_keywords" in topic_bank.columns:
-
                 with st.expander("View expected concepts"):
                     st.write(selected["expected_keywords"])
 
