@@ -1128,6 +1128,7 @@ elif page == "Tree & Graph Practice":
             return [str(x).strip() for x in sequence]
 
         return str(sequence).strip().replace(",", " ").split()
+     correct_nodes = get_nodes(expected)
 
 
     st.markdown("---")
