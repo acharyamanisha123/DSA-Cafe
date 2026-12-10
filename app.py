@@ -1374,6 +1374,7 @@ elif page == "Progress Dashboard":
     )
 
 
+
 # ==========================================
 # 🌳 PAGE 5 - TREE & GRAPH PRACTICE
 # ==========================================
@@ -1381,26 +1382,29 @@ elif page == "Progress Dashboard":
 elif page == "Tree & Graph Practice":
 
     from streamlit_sortables import sort_items
+    from streamlit_flow import streamlit_flow
+    from streamlit_flow.elements import (
+        StreamlitFlowNode,
+        StreamlitFlowEdge
+    )
+    from streamlit_flow.state import StreamlitFlowState
+    from streamlit_flow.layouts import TreeLayout
 
     st.title("🌳 Tree & Graph Practice")
 
     st.write(
-        "Drag the nodes into the correct traversal order. "
-        "Arrange them like a DSA expert!"
+        "Build your understanding of trees by exploring "
+        "a real parent-child tree. Drag nodes around, "
+        "follow the connections, and practise traversals."
     )
 
     try:
-
         learning_data = load_learning_data()
-
         tree_data = learning_data["tree_traversals"]
         graph_data = learning_data["graph_traversals"]
 
     except Exception as error:
-
-        st.error(
-            "Unable to load the tree and graph practice data."
-        )
+        st.error("Unable to load tree and graph practice data.")
         st.caption(str(error))
         st.stop()
 
@@ -1443,158 +1447,302 @@ elif page == "Tree & Graph Practice":
             "Explore a path deeply before backtracking."
     }
 
-    expected = answers[activity]
-
     def get_nodes(sequence):
-        """Convert supported traversal formats into comparable strings."""
-
         if sequence is None:
             return []
 
         if isinstance(sequence, str):
-
             value = sequence.strip()
 
             if value.startswith("[") and value.endswith("]"):
-
                 try:
-
-                    import ast as safe_ast
-
-                    parsed = safe_ast.literal_eval(value)
+                    import ast
+                    parsed = ast.literal_eval(value)
 
                     if isinstance(parsed, (list, tuple)):
-                        return [
-                            str(x).strip()
-                            for x in parsed
-                        ]
+                        return [str(x).strip() for x in parsed]
 
                 except (ValueError, SyntaxError):
                     pass
 
             return value.replace(",", " ").split()
 
-        if isinstance(
-            sequence,
-            (list, tuple, np.ndarray, pd.Series)
-        ):
-
-            return [
-                str(x).strip()
-                for x in sequence
-            ]
+        if isinstance(sequence, (list, tuple, np.ndarray, pd.Series)):
+            return [str(x).strip() for x in sequence]
 
         return str(sequence).strip().replace(",", " ").split()
 
-    # IMPORTANT: Keep this line aligned with def get_nodes.
-    correct_nodes = get_nodes(expected)
+    correct_nodes = get_nodes(answers[activity])
 
     if not correct_nodes:
-
-        st.warning(
-            "No traversal nodes were found for this activity."
-        )
+        st.warning("No traversal nodes were found for this activity.")
         st.stop()
 
     st.markdown("---")
-    st.subheader("☕ Your traversal challenge")
 
-    st.markdown(
-        "**Drag the cards horizontally to arrange the correct order.**"
-    )
+    # --------------------------------------
+    # 🌳 TREE PRACTICE - DRAGGABLE TREE
+    # --------------------------------------
 
-    state_key = "drag_nodes_" + activity
+    if activity.startswith("Tree"):
 
-    # Create a shuffled arrangement once per challenge.
-    if state_key not in st.session_state:
+        st.subheader("🌳 Your interactive binary tree")
 
-        shuffled = correct_nodes.copy()
-
-        random.Random(
-            activity + "_DSA_CAFE"
-        ).shuffle(shuffled)
-
-        if len(shuffled) > 1 and shuffled == correct_nodes:
-            shuffled = shuffled[1:] + shuffled[:1]
-
-        st.session_state[state_key] = shuffled
-
-    # Interactive drag-and-drop component.
-    arranged_nodes = sort_items(
-        st.session_state[state_key],
-        direction="horizontal",
-        key="sortable_" + activity
-    )
-
-    arranged_nodes = get_nodes(arranged_nodes)
-
-    st.markdown("---")
-
-    if st.button(
-        "☕ Check my arrangement",
-        use_container_width=True,
-        key="check_drag_" + activity
-    ):
-
-        if arranged_nodes == correct_nodes:
-
-            st.success(
-                "🌟 Perfect! You arranged every node correctly!"
-            )
-
-            st.balloons()
-
-            passed_key = "drag_passed_" + activity
-
-            if not st.session_state.get(passed_key, False):
-
-                st.session_state.beans += 5
-                st.session_state[passed_key] = True
-
-        else:
-
-            st.error(
-                "Almost there! Some nodes are in the wrong position."
-            )
-
-            st.info(
-                "Remember the traversal rule: "
-                + instructions[activity]
-            )
-
-    if st.session_state.get(
-        "drag_passed_" + activity,
-        False
-    ):
-
-        st.success(
-            "☕ Challenge completed! You earned 5 coffee beans."
+        st.info(
+            "Drag the nodes around the canvas. "
+            "The connecting lines show their parent-child relationships."
         )
 
-    st.markdown("---")
+        inorder_nodes = get_nodes(tree_data["inorder"])
+        preorder_nodes = get_nodes(tree_data["preorder"])
 
-    if st.button(
-        "🔄 Shuffle nodes again",
-        key="reshuffle_" + activity
-    ):
+        # Reconstruct a binary tree using inorder + preorder.
+        # This requires unique node values.
+        if (
+            len(inorder_nodes) != len(preorder_nodes)
+            or len(set(inorder_nodes)) != len(inorder_nodes)
+            or set(inorder_nodes) != set(preorder_nodes)
+        ):
+            st.error(
+                "The saved inorder and preorder sequences cannot "
+                "uniquely reconstruct this tree. Please check that "
+                "both sequences describe the same tree and contain "
+                "unique node values."
+            )
+            st.stop()
 
-        shuffled = correct_nodes.copy()
-        random.shuffle(shuffled)
+        preorder_index = [0]
+        node_counter = [0]
+        tree_nodes = []
+        tree_edges = []
 
-        if len(shuffled) > 1 and shuffled == correct_nodes:
-            shuffled = shuffled[1:] + shuffled[:1]
+        def build_tree(left, right, parent_id=None):
 
-        st.session_state[state_key] = shuffled
+            if left > right:
+                return
 
-        st.rerun()
+            value = preorder_nodes[preorder_index[0]]
+            preorder_index[0] += 1
+
+            node_id = "node_" + str(node_counter[0])
+            node_counter[0] += 1
+
+            tree_nodes.append(
+                StreamlitFlowNode(
+                    id=node_id,
+                    pos=(0, 0),
+                    data={"content": str(value)},
+                    node_type="default",
+                    draggable=True,
+                    selectable=True,
+                    connectable=False,
+                    style={
+                        "backgroundColor": "#E8D5B9",
+                        "color": "#493629",
+                        "border": "2px solid #A98A70",
+                        "borderRadius": "12px",
+                        "fontWeight": "700",
+                        "width": "75px",
+                        "textAlign": "center"
+                    }
+                )
+            )
+
+            if parent_id is not None:
+                tree_edges.append(
+                    StreamlitFlowEdge(
+                        id=f"edge_{parent_id}_{node_id}",
+                        source=parent_id,
+                        target=node_id,
+                        edge_type="smoothstep",
+                        animated=False,
+                        style={
+                            "stroke": "#A98A70",
+                            "strokeWidth": 2
+                        }
+                    )
+                )
+
+            root_position = inorder_nodes.index(value)
+
+            build_tree(left, root_position - 1, node_id)
+            build_tree(root_position + 1, right, node_id)
+
+        try:
+            build_tree(0, len(inorder_nodes) - 1)
+
+            if preorder_index[0] != len(preorder_nodes):
+                raise ValueError("Invalid traversal sequences.")
+
+        except (IndexError, ValueError, RecursionError):
+            st.error(
+                "The saved traversal sequences do not form a valid "
+                "binary tree. Please check the learning data."
+            )
+            st.stop()
+
+        flow_key = "tree_flow_" + activity
+
+        # Initialize each tree only once.
+        if flow_key not in st.session_state:
+            st.session_state[flow_key] = StreamlitFlowState(
+                nodes=tree_nodes,
+                edges=tree_edges
+            )
+
+        # Interactive tree canvas.
+        st.session_state[flow_key] = streamlit_flow(
+            key=flow_key,
+            state=st.session_state[flow_key],
+            height=480,
+            fit_view=True,
+            show_controls=True,
+            show_minimap=False,
+            allow_new_edges=False,
+            pan_on_drag=True,
+            allow_zoom=True,
+            layout=TreeLayout(
+                direction="down",
+                node_node_spacing=70
+            )
+        )
+
+        st.caption(
+            "Tip: Drag a node to reposition it. "
+            "Use the canvas controls to zoom and move around."
+        )
+
+        st.markdown("---")
+        st.subheader("☕ Test your traversal knowledge")
+
+        st.write(instructions[activity])
+
+        student_order = st.text_input(
+            "Enter the traversal order",
+            placeholder="Example: A B D E C",
+            key="tree_answer_" + activity
+        )
+
+        if st.button(
+            "☕ Check my traversal",
+            use_container_width=True,
+            key="tree_check_" + activity
+        ):
+
+            submitted_nodes = get_nodes(student_order)
+
+            if not submitted_nodes:
+                st.warning("Enter your traversal first.")
+
+            elif submitted_nodes == correct_nodes:
+                st.success("🌟 Perfect! Your traversal is correct!")
+                st.balloons()
+
+                passed_key = "drag_passed_" + activity
+
+                if not st.session_state.get(passed_key, False):
+                    st.session_state.beans += 5
+                    st.session_state[passed_key] = True
+
+            else:
+                st.error("Almost there! Check the traversal order.")
+                st.info("Remember: " + instructions[activity])
+
+        passed_key = "drag_passed_" + activity
+
+        if st.session_state.get(passed_key, False):
+            st.success("☕ Challenge completed! You earned 5 coffee beans.")
+
+        if st.button(
+            "🔄 Reset tree layout",
+            key="reset_tree_" + activity
+        ):
+            del st.session_state[flow_key]
+            st.rerun()
+
+    # --------------------------------------
+    # 🕸️ GRAPH PRACTICE
+    # --------------------------------------
+
+    else:
+
+        st.subheader("🕸️ Graph traversal challenge")
+
+        st.write(
+            "Drag the graph vertices into the correct traversal order."
+        )
+
+        state_key = "graph_nodes_" + activity
+
+        if state_key not in st.session_state:
+
+            shuffled = correct_nodes.copy()
+
+            random.Random(
+                activity + "_DSA_CAFE"
+            ).shuffle(shuffled)
+
+            if len(shuffled) > 1 and shuffled == correct_nodes:
+                shuffled = shuffled[1:] + shuffled[:1]
+
+            st.session_state[state_key] = shuffled
+
+        arranged_nodes = sort_items(
+            st.session_state[state_key],
+            direction="horizontal",
+            key="sortable_" + activity
+        )
+
+        arranged_nodes = get_nodes(arranged_nodes)
+
+        st.caption(instructions[activity])
+
+        if st.button(
+            "☕ Check my arrangement",
+            use_container_width=True,
+            key="check_drag_" + activity
+        ):
+
+            if arranged_nodes == correct_nodes:
+
+                st.success("🌟 Perfect! Correct graph traversal!")
+                st.balloons()
+
+                passed_key = "drag_passed_" + activity
+
+                if not st.session_state.get(passed_key, False):
+                    st.session_state.beans += 5
+                    st.session_state[passed_key] = True
+
+            else:
+                st.error("Almost there! Some vertices are misplaced.")
+                st.info(instructions[activity])
+
+        if st.button(
+            "🔄 Shuffle vertices again",
+            key="reshuffle_" + activity
+        ):
+
+            shuffled = correct_nodes.copy()
+            random.shuffle(shuffled)
+
+            if len(shuffled) > 1 and shuffled == correct_nodes:
+                shuffled = shuffled[1:] + shuffled[:1]
+
+            st.session_state[state_key] = shuffled
+            st.rerun()
+
+    # --------------------------------------
+    # 🌱 SHARED COMPLETION
+    # --------------------------------------
 
     completed_count = sum(
-        st.session_state.get(
-            "drag_passed_" + name,
-            False
-        )
+        st.session_state.get("drag_passed_" + name, False)
         for name in activities
     )
+
+    st.markdown("---")
+    st.subheader("🌱 Your practice progress")
 
     st.progress(completed_count / len(activities))
 
@@ -1606,6 +1754,7 @@ elif page == "Tree & Graph Practice":
         "Complete all five challenges to strengthen your "
         "tree and graph traversal skills!"
     )
+
 
 
 # ==========================================
